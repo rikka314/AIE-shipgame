@@ -25,11 +25,17 @@
 
 AIE-shipgame/
 ├── Assets/
+
 │ ├── Scripts/ # 所有后端python文件
+
 │ ├── Art/ # 图片、音效等美术资源
+
 │ ├── Data/ # 配置数据
+
 │ └── Html/# 前端代码
+
 ├── Docs/ # 设计文档、策划案
+
 └── README.md # 你现在正在看的这个文件
 
 ### 主要技术栈
