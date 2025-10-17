@@ -1,0 +1,26 @@
+{
+    "chat.tools.terminal.autoReplyToPrompts": true,
+    "chat.tools.edits.autoApprove": {
+        "/^git\\\\b/": true,
+        "/^(npm|pnpm|yarn)\\\\b/": true,
+        "/^python\\\\b/": true,
+        "/^pytest\\\\b/": true,
+        "rm": false,
+        "rmdir": false,
+        "chmod": false,
+        "del": false,
+        "chown": false,
+        "curl": false,
+        "wget": false,
+        "/^git\\s+(status|show|diff|log)\\b/": true,
+        "/^(npm|pnpm|yarn)\\s+(test|run\\s+(build|lint))\\b/": true,
+        "/^pytest(\\.exe)?\\b/": true,
+        "sudo": false,
+        "/\\.ps1$/i": false,
+        "scp": false,
+        "ssh": false
+    },
+    "chat.editing.autoAcceptDelay": 2,
+    "chat.agent.maxRequests": 200,
+    "chat.checkpoints.showFileChanges": true
+}
