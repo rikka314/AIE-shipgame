@@ -32,6 +32,22 @@ python -m src.main
 
 首次运行时会自动创建 `saves/` 目录，玩家自定义存档列表会记录在 `saves/custom_saves.json`。
 
+### macOS 打包 (DMG)
+
+需要先安装 PyInstaller：
+
+```bash
+pip install --user pyinstaller
+```
+
+然后执行打包脚本：
+
+```bash
+scripts/build_mac_dmg.sh
+```
+
+脚本会在 `dist/ShipGame-mac.dmg` 生成可在 macOS 上安装的镜像，同时中间产物位于 `build/mac/` 与 `dist/mac/`。
+
 ## 🗂️ 代码结构概览
 
 ```
