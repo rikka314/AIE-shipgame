@@ -36,6 +36,7 @@ class GameGUI:
 
         self.ports = create_ports()
         self.ship = create_ship(self.ports[0])
+        self.selected_start_port: Port | None = self.ship.current_port
         self.player_data = create_player_state()
 
         self.canvas: tk.Canvas | None = None
@@ -130,6 +131,7 @@ class GameGUI:
         self.current_save_data = {}
         self.player_data = create_player_state()
         self.ship = create_ship(self.ports[0])
+        self.selected_start_port = self.ship.current_port
 
     def show_start_page(self) -> None:
         self.reset_session()
@@ -216,6 +218,7 @@ class GameGUI:
         self.player_data = create_player_state()
         self.ship = create_ship(self.ports[0])
         self.ship.current_cargo.clear()
+        self.selected_start_port = self.ship.current_port
         timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
         payload = {
             "save_name": save_name,
@@ -301,6 +304,7 @@ class GameGUI:
         self.ship = create_ship(self.ports[0])
         target_port = self._find_port_by_name(payload.get("current_port"))
         self.ship.current_port = target_port
+        self.selected_start_port = target_port
         self.ship.current_cargo = [
             Cargo.from_dict(item) for item in payload.get("ship_cargo", [])
         ]
@@ -402,11 +406,138 @@ class GameGUI:
         self.current_save = slot
         if "created_at" not in payload and self.current_save_data.get("created_at"):
             payload["created_at"] = self.current_save_data["created_at"]
+        payload.setdefault("created_at", time.strftime("%Y-%m-%d %H:%M:%S"))
         payload["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
         save_game_state(slot, payload)
         self.current_save_data = dict(payload)
+        if self.is_new_save:
+            self.set_status(f"船长 {hero_name}，请选择起始港口。", "info")
+            self.show_start_port_select()
+        else:
+            self.is_new_save = False
+            self.set_status(f"船长 {hero_name}，欢迎登舰。", "info")
+            self.show_main_interface()
+
+    def show_start_port_select(self) -> None:
+        self.clear_all_widgets()
+        self.root.configure(bg="#eef2ff")
+
+        header = tk.Frame(self.root, bg="#eef2ff")
+        header.pack(fill=tk.X, pady=(60, 20))
+
+        save_name = self.current_save or "新建存档"
+        hero_name = self.selected_hero or "未命名船长"
+        tk.Label(
+            header,
+            text=f"存档「{save_name}」",
+            font=("SimHei", 20, "bold"),
+            bg="#eef2ff",
+            fg="#1d4ed8",
+        ).pack()
+        tk.Label(
+            header,
+            text=f"{hero_name}，请选择起始港口",
+            font=("SimHei", 14),
+            bg="#eef2ff",
+            fg="#334155",
+        ).pack(pady=(8, 0))
+
+        hint = tk.Label(
+            header,
+            text="不同港口拥有不同定位，启航后仍可访问其他港口。",
+            font=("SimHei", 11),
+            bg="#eef2ff",
+            fg="#64748b",
+        )
+        hint.pack(pady=(4, 0))
+
+        grid = tk.Frame(self.root, bg="#eef2ff")
+        grid.pack(expand=True, fill=tk.BOTH, padx=80, pady=20)
+        for col in range(2):
+            grid.grid_columnconfigure(col, weight=1)
+
+        selected_port = self.selected_start_port or self.ship.current_port
+        type_map = {1: "基地港", 2: "贸易港", 3: "暗港"}
+
+        for idx, port in enumerate(self.ports):
+            is_selected = bool(selected_port and selected_port.name == port.name)
+            border_color = "#2563eb" if is_selected else "#cbd5f5"
+            card = tk.Frame(
+                grid,
+                bg="#ffffff",
+                highlightbackground=border_color,
+                highlightthickness=2 if is_selected else 1,
+                bd=0,
+                padx=18,
+                pady=14,
+            )
+            card.grid(row=idx // 2, column=idx % 2, padx=12, pady=12, sticky="nsew")
+
+            tk.Label(
+                card,
+                text=port.name,
+                font=("SimHei", 18, "bold"),
+                bg="#ffffff",
+                fg="#1e293b",
+            ).pack(anchor="w")
+            tk.Label(
+                card,
+                text=f"{type_map.get(port.type, '港口')} · {port.country}",
+                font=("SimHei", 11),
+                bg="#ffffff",
+                fg="#475569",
+            ).pack(anchor="w", pady=(6, 0))
+            tk.Label(
+                card,
+                text=port.desc,
+                font=("SimHei", 11),
+                bg="#ffffff",
+                fg="#64748b",
+                wraplength=260,
+                justify=tk.LEFT,
+            ).pack(anchor="w", pady=(6, 14))
+
+            tk.Button(
+                card,
+                text="从这里出发",
+                font=("SimHei", 11),
+                width=14,
+                command=lambda p=port: self.confirm_start_port(p),
+            ).pack(anchor="e")
+
+            def _select_port(_event=None, chosen=port) -> None:
+                self.confirm_start_port(chosen)
+
+            card.bind("<Button-1>", _select_port)
+            for child in card.winfo_children():
+                if child.winfo_class() != "Button":
+                    child.bind("<Button-1>", _select_port)
+
+        footer = tk.Frame(self.root, bg="#eef2ff")
+        footer.pack(fill=tk.X, pady=(0, 40), padx=80)
+
+        tk.Button(
+            footer,
+            text="返回英雄选择",
+            font=("SimHei", 11),
+            width=14,
+            command=self.show_hero_select,
+        ).pack(side=tk.LEFT)
+
+    def confirm_start_port(self, port: Port) -> None:
+        self.selected_start_port = port
+        self.ship.current_port = port
+        payload = self.build_save_payload()
+        if "created_at" not in payload and self.current_save_data.get("created_at"):
+            payload["created_at"] = self.current_save_data["created_at"]
+        payload.setdefault("created_at", time.strftime("%Y-%m-%d %H:%M:%S"))
+        payload["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        slot = self.current_save or port.name
+        self.current_save = slot
+        save_game_state(slot, payload)
+        self.current_save_data = dict(payload)
         self.is_new_save = False
-        self.set_status(f"船长 {hero_name}，欢迎登舰。", "info")
+        self.set_status(f"船队已从 {port.name} 启航。", "info")
         self.show_main_interface()
 
     def build_save_payload(self) -> Dict[str, Any]:
@@ -462,6 +593,7 @@ class GameGUI:
         self.draw_round_button(sub_bar, 20, 2, 82, 24, "港口", "#ffd166", "#1f2a44", self.show_port_list, font=("SimHei", 11))
         self.draw_round_button(sub_bar, 116, 2, 82, 24, "贸易", "#06d6a0", "#1f2a44", self.show_trade_window, font=("SimHei", 11))
         self.draw_round_button(sub_bar, 212, 2, 82, 24, "行情", "#4cc9f0", "#1f2a44", self.show_market_overview, font=("SimHei", 11))
+        self.draw_round_button(sub_bar, 308, 2, 82, 24, "资讯", "#f472b6", "#1f2a44", self.show_information_panel, font=("SimHei", 11))
 
         if self.status_message:
             color_map = {
@@ -504,19 +636,15 @@ class GameGUI:
         self.canvas.create_text(x, y - 15, text=current_port.name, font=("SimHei", 10, "bold"))
         self.canvas.create_polygon(x, y - 8, x - 8, y + 4, x + 8, y + 4, fill="#ff0000", outline="#000")
 
-        tk.Button(self.root, text="货物交易", font=("SimHei", 16), width=12, command=self.show_trade_window).place(
-            x=150, y=670
+        save_btn = tk.Button(self.canvas, text="保存游戏", font=("SimHei", 10), width=10, command=self.save_game)
+        menu_btn = tk.Button(
+            self.canvas, text="返回主菜单", font=("SimHei", 10), width=10, command=self.show_start_page
         )
-        tk.Button(self.root, text="绘制航线", font=("SimHei", 16), width=12, command=self.show_route_planner).place(
-            x=300, y=670
-        )
-        tk.Button(self.root, text="切换港口", font=("SimHei", 16), width=12, command=self.show_port_list).place(
-            x=450, y=670
-        )
-        tk.Button(self.root, text="保存游戏", font=("SimHei", 16), width=12, command=self.save_game).place(x=600, y=670)
-        tk.Button(self.root, text="返回主菜单", font=("SimHei", 16), width=12, command=self.show_start_page).place(
-            x=800, y=670
-        )
+        self.canvas.create_window(24, 492, anchor="sw", window=save_btn)
+        self.canvas.create_window(142, 492, anchor="sw", window=menu_btn)
+
+    def show_information_panel(self) -> None:
+        messagebox.showinfo("资讯中心", "航运资讯功能建设中，敬请期待。")
 
     # 交易 ---------------------------------------------------------------------
     def show_trade_window(self) -> None:
