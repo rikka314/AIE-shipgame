@@ -1,14 +1,17 @@
 import time
 import tkinter as tk
+from tkinter import messagebox
+from typing import Any, Dict
 
-from src.config.constants import HERO_SELECTIONS, PLAYER_SAVE_SLOTS, SYSTEM_SAVE_SLOTS
+from src.config.constants import DEFAULT_SAVE_NAME, HERO_SELECTIONS
 from src.models.cargo import Cargo
 from src.models.port import Port
 from src.services.generators import create_player_state, create_ports, create_ship
 from src.services.persistence import (
     delete_save,
-    load_custom_saves,
-    save_custom_saves,
+    list_saved_games,
+    load_game_state,
+    save_exists,
     save_game_state,
 )
 
@@ -25,8 +28,11 @@ class GameGUI:
 
         # 初始化数据
         self.current_save: str | None = None
-        self.selected_mode: str | None = None
+        self.selected_mode: str = "单人冒险"
         self.selected_hero: str | None = None
+        self.hero_index: int = 0
+        self.is_new_save: bool = False
+        self.current_save_data: Dict[str, Any] = {}
 
         self.ports = create_ports()
         self.ship = create_ship(self.ports[0])
@@ -35,13 +41,11 @@ class GameGUI:
         self.canvas: tk.Canvas | None = None
         self.status_message: str = ""
         self.status_level: str = "info"
-        self.save_status_message: str = ""
-        self.mode_status_message: str = ""
-        self.hero_status_message: str = ""
         self.trade_status_var: tk.StringVar | None = None
         self.trade_status_label: tk.Label | None = None
 
-        self.show_save_select()
+        self.ensure_test_save()
+        self.show_start_page()
         self.root.mainloop()
 
     def set_status(self, message: str, level: str = "info") -> None:
@@ -79,7 +83,7 @@ class GameGUI:
         font=("SimHei", 20),
         icon: str | None = None,
     ) -> tk.Canvas:
-        radius = 24
+        radius = max(4, min(w, h) // 2)
         canvas = tk.Canvas(parent, width=w, height=h, highlightthickness=0, bg=parent["bg"])
 
         canvas.create_arc((0, 0, radius * 2, radius * 2), start=90, extent=90, fill=color, outline=color)
@@ -98,245 +102,366 @@ class GameGUI:
         canvas.bind("<Button-1>", lambda _event: command())
         return canvas
 
-    # 存档流程 -----------------------------------------------------------------
-    def show_save_select(self) -> None:
+    def ensure_test_save(self) -> None:
+        if save_exists(DEFAULT_SAVE_NAME):
+            return
+
+        baseline = create_player_state()
+        baseline["gold"] = max(baseline.get("gold", 0), 300)
+        baseline["rank"] = "少尉"
+
+        timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        payload: Dict[str, Any] = {
+            "save_name": DEFAULT_SAVE_NAME,
+            "created_at": timestamp,
+            "updated_at": timestamp,
+            "hero": HERO_SELECTIONS[0] if HERO_SELECTIONS else None,
+            "player_data": baseline,
+            "ship_cargo": [],
+            "current_port": self.ports[0].name if self.ports else None,
+        }
+        save_game_state(DEFAULT_SAVE_NAME, payload)
+
+    def reset_session(self) -> None:
+        self.current_save = None
+        self.selected_hero = None
+        self.hero_index = 0
+        self.is_new_save = False
+        self.current_save_data = {}
+        self.player_data = create_player_state()
+        self.ship = create_ship(self.ports[0])
+
+    def show_start_page(self) -> None:
+        self.reset_session()
         self.clear_all_widgets()
-        self.root.configure(bg="#f8f8ff")
-        if self.save_status_message:
-            tk.Label(
-                self.root,
-                text=self.save_status_message,
-                font=("SimHei", 12),
-                fg="#1b5e20",
-                bg="#dcedc8",
-                padx=12,
-                pady=6,
-            ).place(x=340, y=70)
-            self.save_status_message = ""
-        tk.Label(self.root, text="选择存档进度", font=("SimHei", 32, "bold"), bg="#f8f8ff").place(x=370, y=120)
-        tk.Label(self.root, text="可以新建或选择已有存档", font=("SimHei", 12), fg="#888888", bg="#f8f8ff").place(
-            x=420, y=180
-        )
+        self.root.configure(bg="#0f172a")
 
-        player_saves = PLAYER_SAVE_SLOTS
-        system_saves = SYSTEM_SAVE_SLOTS
-        custom_saves = load_custom_saves()
+        wrapper = tk.Frame(self.root, bg="#0f172a")
+        wrapper.pack(expand=True, fill=tk.BOTH)
 
-        left_x = 240
-        right_x = 480
-        custom_x = 720
-        start_y = 260
-        btn_gap = 140
-
-        for i, save_name in enumerate(player_saves):
-            self.draw_round_button(
-                self.root,
-                left_x,
-                start_y + i * btn_gap,
-                180,
-                60,
-                save_name,
-                "#ffffff",
-                "#222222",
-                lambda s=save_name: self.confirm_save(s),
-            )
-
-        for i, save_name in enumerate(system_saves):
-            self.draw_round_button(
-                self.root,
-                right_x,
-                start_y + i * btn_gap,
-                180,
-                60,
-                save_name,
-                "#ffffff",
-                "#222222",
-                lambda s=save_name: self.confirm_save(s),
-            )
-
-        self.draw_round_button(
-            self.root,
-            right_x,
-            start_y + len(system_saves) * btn_gap,
-            180,
-            60,
-            "创建新存档",
-            "#4caf50",
-            "black",
-            self.create_new_save_window,
-            font=("SimHei", 16),
-        )
-
-        if custom_saves:
-            tk.Label(self.root, text="自定义存档", font=("SimHei", 16, "bold"), bg="#f8f8ff").place(
-                x=custom_x, y=start_y - 50
-            )
-            for i, save_name in enumerate(custom_saves):
-                self.draw_round_button(
-                    self.root,
-                    custom_x,
-                    start_y + i * btn_gap,
-                    180,
-                    60,
-                    save_name,
-                    "#ffffff",
-                    "#222222",
-                    lambda s=save_name: self.confirm_save(s),
-                )
-                self.draw_round_button(
-                    self.root,
-                    custom_x + 200,
-                    start_y + i * btn_gap + 10,
-                    48,
-                    40,
-                    "",
-                    "#fff0f0",
-                    "#e53935",
-                    lambda s=save_name: self.confirm_delete_save(s, "custom"),
-                    font=("Arial", 18),
-                    icon="🗑️",
-                )
-
-    def confirm_save(self, save_name: str) -> None:
-        self.current_save = save_name
-        self.show_mode_select()
-
-    def show_mode_select(self) -> None:
-        self.clear_all_widgets()
         tk.Label(
-            self.root,
-            text=f"存档「{self.current_save}」 - 选择游戏模式",
-            font=("SimHei", 24, "bold"),
-        ).place(x=220, y=100)
-        if self.mode_status_message:
-            tk.Label(
-                self.root,
-                text=self.mode_status_message,
-                font=("SimHei", 12),
-                fg="#d84315",
-                bg="#fff3e0",
-                padx=10,
-                pady=6,
-            ).place(x=220, y=160)
-            self.mode_status_message = ""
+            wrapper,
+            text="航海贸易",
+            font=("SimHei", 40, "bold"),
+            bg="#0f172a",
+            fg="#e2e8f0",
+        ).pack(pady=(120, 50))
 
         tk.Button(
-            self.root,
-            text="单人模式",
-            font=("SimHei", 16),
-            width=12,
+            wrapper,
+            text="新游戏",
+            font=("SimHei", 18, "bold"),
+            width=16,
             height=2,
-            command=lambda: self.confirm_mode("单人模式"),
-        ).place(x=300, y=220)
+            bg="#38bdf8",
+            fg="#0f172a",
+            activebackground="#0ea5e9",
+            activeforeground="#0f172a",
+            command=self.open_new_game_dialog,
+        ).pack(pady=12)
 
         tk.Button(
-            self.root,
-            text="多人模式",
-            font=("SimHei", 16),
-            width=12,
+            wrapper,
+            text="继续游戏",
+            font=("SimHei", 18, "bold"),
+            width=16,
             height=2,
-            command=self.show_multiplayer_not_ready,
-        ).place(x=300, y=320)
+            bg="#34d399",
+            fg="#064e3b",
+            activebackground="#10b981",
+            activeforeground="#064e3b",
+            command=self.open_continue_game_window,
+        ).pack(pady=12)
 
-        tk.Button(
-            self.root,
-            text="返回存档",
-            font=("SimHei", 12),
-            width=12,
-            command=self.show_save_select,
-        ).place(x=300, y=420)
+    def open_new_game_dialog(self) -> None:
+        dialog = tk.Toplevel(self.root)
+        dialog.title("创建新存档")
+        dialog.geometry("360x200")
+        dialog.resizable(False, False)
+        dialog.transient(self.root)
+        dialog.grab_set()
 
-    def show_multiplayer_not_ready(self) -> None:
-        self.mode_status_message = "多人模式暂未开放"
-        self.show_mode_select()
+        tk.Label(dialog, text="输入用户名：", font=("SimHei", 13)).pack(pady=(24, 6))
+        entry = tk.Entry(dialog, font=("SimHei", 14))
+        entry.pack(pady=4)
+        entry.focus_set()
 
-    def confirm_mode(self, mode_name: str) -> None:
-        self.selected_mode = mode_name
+        error_var = tk.StringVar(value="")
+        tk.Label(dialog, textvariable=error_var, font=("SimHei", 11), fg="#e11d48").pack(pady=(4, 0))
+
+        def confirm() -> None:
+            name = entry.get().strip()
+            if not name:
+                error_var.set("用户名不能为空")
+                return
+            if any(ch in '<>:"/\\|?*' for ch in name):
+                error_var.set("名称包含非法字符")
+                return
+            if save_exists(name):
+                error_var.set("该存档已存在，请换一个名字")
+                return
+
+            dialog.destroy()
+            self.start_new_game(name)
+
+        tk.Button(dialog, text="取消", font=("SimHei", 12), width=10, command=dialog.destroy).pack(side=tk.LEFT, padx=36, pady=24)
+        tk.Button(dialog, text="确定", font=("SimHei", 12), width=10, command=confirm).pack(side=tk.RIGHT, padx=36, pady=24)
+
+        dialog.bind("<Return>", lambda _event: confirm())
+        dialog.bind("<Escape>", lambda _event: dialog.destroy())
+
+    def start_new_game(self, save_name: str) -> None:
+        self.current_save = save_name
+        self.is_new_save = True
+        self.player_data = create_player_state()
+        self.ship = create_ship(self.ports[0])
+        self.ship.current_cargo.clear()
+        timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        payload = {
+            "save_name": save_name,
+            "created_at": timestamp,
+            "updated_at": timestamp,
+            "hero": None,
+            "player_data": dict(self.player_data),
+            "ship_cargo": [],
+            "current_port": self.ship.current_port.name if self.ship.current_port else None,
+        }
+        self.current_save_data = payload
+        save_game_state(save_name, payload)
         self.show_hero_select()
+
+    def open_continue_game_window(self) -> None:
+        saves = list_saved_games()
+        if not saves:
+            messagebox.showinfo("没有存档", "未找到任何存档，请先开始新游戏。")
+            return
+
+        win = tk.Toplevel(self.root)
+        win.title("继续游戏")
+        win.geometry("420x420")
+        win.resizable(False, False)
+
+        canvas = tk.Canvas(win, bg="#f8fafc", highlightthickness=0)
+        scrollbar = tk.Scrollbar(win, orient=tk.VERTICAL, command=canvas.yview)
+        frame = tk.Frame(canvas, bg="#f8fafc")
+
+        frame.bind(
+            "<Configure>",
+            lambda event: canvas.configure(scrollregion=canvas.bbox("all")),
+        )
+
+        canvas.create_window((0, 0), window=frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(16, 0), pady=16)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y, padx=(0, 16), pady=16)
+
+        def _on_mousewheel(event: tk.Event) -> None:
+            canvas.yview_scroll(int(-event.delta / 120), "units")
+
+        canvas.bind_all("<MouseWheel>", _on_mousewheel)
+        win.bind("<Destroy>", lambda _event: canvas.unbind_all("<MouseWheel>"))
+
+        for info in saves:
+            name = info["name"]
+            created_at = info.get("created_at") or "未知"
+            player = info.get("player_data") or {}
+            rank = player.get("rank", "未知")
+            gold = player.get("gold", 0)
+
+            card = tk.Frame(frame, bg="#ffffff", bd=1, relief=tk.SOLID, padx=16, pady=12)
+            card.pack(fill=tk.X, pady=8)
+
+            tk.Label(card, text=name, font=("SimHei", 14, "bold"), bg="#ffffff", fg="#0f172a").pack(anchor="w")
+            tk.Label(card, text=f"创建时间：{created_at}", font=("SimHei", 11), bg="#ffffff", fg="#475569").pack(anchor="w", pady=(4, 0))
+            tk.Label(card, text=f"段位：{rank}", font=("SimHei", 11), bg="#ffffff", fg="#475569").pack(anchor="w")
+            tk.Label(card, text=f"金币：{gold}", font=("SimHei", 11), bg="#ffffff", fg="#475569").pack(anchor="w")
+
+            def select_save(_event: tk.Event, save=name) -> None:  # type: ignore[override]
+                win.destroy()
+                self.load_saved_game(save)
+
+            card.bind("<Button-1>", select_save)
+            for child in card.winfo_children():
+                child.bind("<Button-1>", select_save)
+
+    def load_saved_game(self, save_name: str) -> None:
+        try:
+            payload = load_game_state(save_name)
+        except FileNotFoundError:
+            messagebox.showerror("加载失败", f"存档「{save_name}」不存在。")
+            return
+
+        self.current_save = save_name
+        self.current_save_data = payload
+        self.player_data = dict(payload.get("player_data", create_player_state()))
+        self.selected_hero = payload.get("hero")
+        self.is_new_save = False
+
+        self.ship = create_ship(self.ports[0])
+        target_port = self._find_port_by_name(payload.get("current_port"))
+        self.ship.current_port = target_port
+        self.ship.current_cargo = [
+            Cargo.from_dict(item) for item in payload.get("ship_cargo", [])
+        ]
+
+        if self.selected_hero:
+            self.show_main_interface()
+        else:
+            self.show_hero_select()
+
+    def _find_port_by_name(self, name: str | None) -> Port:
+        if not name:
+            return self.ports[0]
+        for port in self.ports:
+            if port.name == name:
+                return port
+        return self.ports[0]
 
     def show_hero_select(self) -> None:
         self.clear_all_widgets()
-        tk.Label(
-            self.root,
-            text=f"存档「{self.current_save}」 - {self.selected_mode} - 选择英雄",
-            font=("SimHei", 22, "bold"),
-        ).place(x=180, y=100)
-        if self.hero_status_message:
-            tk.Label(
-                self.root,
-                text=self.hero_status_message,
-                font=("SimHei", 12),
-                fg="#d84315",
-                bg="#fff3e0",
-                padx=10,
-                pady=6,
-            ).place(x=180, y=160)
-            self.hero_status_message = ""
+        self.root.configure(bg="#f4f6fb")
 
-        for i, hero in enumerate(HERO_SELECTIONS):
-            self.draw_round_button(
-                self.root,
-                300,
-                200 + i * 70,
-                180,
-                50,
-                hero,
-                "#ffffff",
-                "#222222",
-                lambda h=hero: self.confirm_hero(h),
-                font=("SimHei", 16),
-            )
+        header = tk.Frame(self.root, bg="#f4f6fb")
+        header.pack(fill=tk.X, pady=(60, 20))
 
-        self.draw_round_button(
-            self.root,
-            540,
-            540,
-            140,
-            44,
-            "自定义英雄",
-            "#e0e0e0",
-            "#888888",
-            self.show_create_hero_no_permission,
-            font=("SimHei", 13),
-        )
+        title = f"存档「{self.current_save}」"
+        tk.Label(header, text=title, font=("SimHei", 22, "bold"), bg="#f4f6fb", fg="#1d3557").pack()
+        tk.Label(header, text="选择你的英雄", font=("SimHei", 14), bg="#f4f6fb", fg="#457b9d").pack(pady=(8, 0))
+
+        heroes = HERO_SELECTIONS or ["默认英雄"]
+        if self.selected_hero in heroes:
+            self.hero_index = heroes.index(self.selected_hero)
+        else:
+            self.hero_index %= len(heroes)
+
+        current_hero = heroes[self.hero_index]
+
+        center = tk.Frame(self.root, bg="#f4f6fb")
+        center.pack(expand=True, fill=tk.BOTH)
+
+        def change_hero(offset: int) -> None:
+            self.hero_index = (self.hero_index + offset) % len(heroes)
+            self.selected_hero = heroes[self.hero_index]
+            self.show_hero_select()
 
         tk.Button(
-            self.root,
-            text="返回模式",
-            font=("SimHei", 12),
-            width=12,
-            command=self.show_mode_select,
-        ).place(x=300, y=570)
+            center,
+            text="<",
+            font=("SimHei", 22, "bold"),
+            width=3,
+            command=lambda: change_hero(-1),
+        ).grid(row=0, column=0, padx=40)
 
-    def show_create_hero_no_permission(self) -> None:
-        self.hero_status_message = "尚未开放自定义英雄功能"
-        self.show_hero_select()
+        tk.Label(
+            center,
+            text=current_hero,
+            font=("SimHei", 28, "bold"),
+            bg="#f4f6fb",
+            fg="#102a43",
+        ).grid(row=0, column=1, padx=80)
+
+        tk.Button(
+            center,
+            text=">",
+            font=("SimHei", 22, "bold"),
+            width=3,
+            command=lambda: change_hero(1),
+        ).grid(row=0, column=2, padx=40)
+
+        center.grid_columnconfigure(1, weight=1)
+
+        footer = tk.Frame(self.root, bg="#f4f6fb")
+        footer.pack(fill=tk.X, pady=(0, 40), padx=80)
+
+        tk.Button(
+            footer,
+            text="返回",
+            font=("SimHei", 12),
+            width=10,
+            command=self.cancel_hero_selection,
+        ).pack(side=tk.LEFT)
+
+        tk.Button(
+            footer,
+            text="继续",
+            font=("SimHei", 12),
+            width=10,
+            command=lambda: self.confirm_hero(current_hero),
+        ).pack(side=tk.RIGHT)
+
+    def cancel_hero_selection(self) -> None:
+        if self.is_new_save and self.current_save:
+            delete_save(self.current_save)
+        self.show_start_page()
 
     def confirm_hero(self, hero_name: str) -> None:
         self.selected_hero = hero_name
+        payload = self.build_save_payload()
+        slot = self.current_save or hero_name
+        self.current_save = slot
+        if "created_at" not in payload and self.current_save_data.get("created_at"):
+            payload["created_at"] = self.current_save_data["created_at"]
+        payload["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        save_game_state(slot, payload)
+        self.current_save_data = dict(payload)
+        self.is_new_save = False
+        self.set_status(f"船长 {hero_name}，欢迎登舰。", "info")
         self.show_main_interface()
+
+    def build_save_payload(self) -> Dict[str, Any]:
+        payload: Dict[str, Any] = {
+            "save_name": self.current_save,
+            "hero": self.selected_hero,
+            "player_data": dict(self.player_data),
+            "ship_cargo": [cargo.to_dict() for cargo in self.ship.current_cargo],
+            "current_port": self.ship.current_port.name if self.ship.current_port else None,
+        }
+        if self.current_save_data.get("created_at"):
+            payload["created_at"] = self.current_save_data["created_at"]
+        return payload
 
     # 主界面 -------------------------------------------------------------------
     def show_main_interface(self) -> None:
         self.clear_all_widgets()
 
-        status_frame = tk.Frame(self.root, bg="#2b3a55", height=48)
-        status_frame.pack(fill=tk.X)
+        top_bar = tk.Frame(self.root, bg="#1f2a44", height=18)
+        top_bar.pack(fill=tk.X)
+        top_bar.pack_propagate(False)
 
-        def add_status(text: str) -> None:
-            tk.Label(
-                status_frame,
-                text=text,
-                font=("SimHei", 13),
-                fg="#f1f1f1",
-                bg="#2b3a55",
-                padx=20,
-            ).pack(side=tk.LEFT)
+        def create_status_label(parent: tk.Widget, text: str, bold: bool = False) -> tk.Label:
+            font_style = ("SimHei", 10, "bold") if bold else ("SimHei", 10)
+            return tk.Label(parent, text=text, font=font_style, fg="#f0f4ff", bg=parent["bg"], padx=6)
 
-        add_status(f"金币：{self.player_data.get('gold', 0)}")
-        add_status(f"段位：{self.player_data.get('rank', '未知')}（{self.player_data.get('stars', 0)}★）")
-        add_status(f"回合：{self.player_data.get('round', 1)}")
-        tk.Label(status_frame, bg="#2b3a55").pack(side=tk.LEFT, expand=True, fill=tk.X)
+        left_bar = tk.Frame(top_bar, bg="#1f2a44")
+        left_bar.pack(side=tk.LEFT, padx=12)
+        create_status_label(left_bar, f"存档 {self.current_save or '未命名'}").pack(side=tk.LEFT)
+        create_status_label(left_bar, f"英雄 {self.selected_hero or '未选择'}").pack(side=tk.LEFT, padx=(8, 0))
+        create_status_label(left_bar, f"金币 {self.player_data.get('gold', 0)}").pack(side=tk.LEFT, padx=(8, 0))
+
+        center_bar = tk.Frame(top_bar, bg="#1f2a44")
+        center_bar.pack(side=tk.LEFT, expand=True, fill=tk.BOTH)
+        tk.Label(
+            center_bar,
+            text=f"第 {self.player_data.get('round', 1)} 回合",
+            font=("SimHei", 12, "bold"),
+            fg="#f7f9ff",
+            bg="#1f2a44",
+        ).pack(expand=True)
+
+        right_bar = tk.Frame(top_bar, bg="#1f2a44")
+        right_bar.pack(side=tk.RIGHT, padx=12)
+        create_status_label(right_bar, f"段位 {self.player_data.get('rank', '未知')}").pack(side=tk.LEFT)
+        honor_value = self.player_data.get("honor", 0)
+        create_status_label(right_bar, f"荣誉 {honor_value}").pack(side=tk.LEFT, padx=(8, 0))
+
+        sub_bar = tk.Frame(self.root, bg="#243355", height=24)
+        sub_bar.pack(fill=tk.X)
+        sub_bar.pack_propagate(False)
+
+        self.draw_round_button(sub_bar, 20, 2, 82, 24, "港口", "#ffd166", "#1f2a44", self.show_port_list, font=("SimHei", 11))
+        self.draw_round_button(sub_bar, 116, 2, 82, 24, "贸易", "#06d6a0", "#1f2a44", self.show_trade_window, font=("SimHei", 11))
+        self.draw_round_button(sub_bar, 212, 2, 82, 24, "行情", "#4cc9f0", "#1f2a44", self.show_market_overview, font=("SimHei", 11))
 
         if self.status_message:
             color_map = {
@@ -344,29 +469,30 @@ class GameGUI:
                 "warning": ("#ffe0b2", "#e65100"),
                 "error": ("#ffcdd2", "#c62828"),
             }
-            bg_color, fg_color = color_map.get(self.status_level, color_map["info"])
+            msg_bg, msg_fg = color_map.get(self.status_level, color_map["info"])
+            message_bar = tk.Frame(self.root, bg=msg_bg, height=22)
+            message_bar.pack(fill=tk.X)
+            message_bar.pack_propagate(False)
             tk.Label(
-                status_frame,
+                message_bar,
                 text=self.status_message,
-                font=("SimHei", 12),
-                fg=fg_color,
-                bg=bg_color,
-                padx=14,
-                pady=6,
-            ).pack(side=tk.RIGHT, padx=20)
+                font=("SimHei", 10),
+                fg=msg_fg,
+                bg=msg_bg,
+                padx=12,
+            ).pack(side=tk.LEFT, padx=16)
             self.status_message = ""
             self.status_level = "info"
 
         current_port = self.ship.current_port
         summary_text = (
-            f"存档「{self.current_save}」 | 模式「{self.selected_mode}」 | "
-            f"英雄「{self.selected_hero}」 | 钻石 {self.player_data.get('diamond', 0)} | "
+            f"模式「{self.selected_mode}」 | 钻石 {self.player_data.get('diamond', 0)} | "
             f"当前位置：{current_port.name if current_port else '未知'}"
         )
-        tk.Label(self.root, text=summary_text, font=("SimHei", 12), bg="#e0e0e0").pack(fill=tk.X, pady=10)
+        tk.Label(self.root, text=summary_text, font=("SimHei", 11), bg="#e0e0e0").pack(fill=tk.X, pady=6)
 
         self.canvas = tk.Canvas(self.root, width=900, height=500, bg="#a0c8ff")
-        self.canvas.pack(padx=50, pady=20)
+        self.canvas.pack(padx=50, pady=16)
 
         if current_port is None:
             raise RuntimeError("当前港口未初始化")
@@ -388,7 +514,7 @@ class GameGUI:
             x=450, y=670
         )
         tk.Button(self.root, text="保存游戏", font=("SimHei", 16), width=12, command=self.save_game).place(x=600, y=670)
-        tk.Button(self.root, text="返回主菜单", font=("SimHei", 16), width=12, command=self.show_save_select).place(
+        tk.Button(self.root, text="返回主菜单", font=("SimHei", 16), width=12, command=self.show_start_page).place(
             x=800, y=670
         )
 
@@ -509,6 +635,11 @@ class GameGUI:
         self.set_status("航线规划工具尚未接入，请与航线模块同学对接。", "warning")
         self.show_main_interface()
 
+    def show_market_overview(self) -> None:
+        """占位：行情总览入口。"""
+        self.set_status("行情模块尚未开放，敬请期待。", "warning")
+        self.show_main_interface()
+
     # 港口 ---------------------------------------------------------------------
     def show_port_list(self) -> None:
         port_win = tk.Toplevel(self.root)
@@ -537,133 +668,17 @@ class GameGUI:
 
     # 存档 ---------------------------------------------------------------------
     def save_game(self) -> None:
-        if self.current_save is None:
-            self.set_status("尚未选择存档名，无法保存。", "error")
+        if not self.current_save:
+            self.set_status("尚未选择存档，无法保存。", "error")
             self.show_main_interface()
             return
 
-        payload = {
-            "save_name": self.current_save,
-            "mode": self.selected_mode,
-            "hero": self.selected_hero,
-            "player_data": self.player_data,
-            "ship_cargo": [cargo.to_dict() for cargo in self.ship.current_cargo],
-            "current_port": self.ship.current_port.name if self.ship.current_port else None,
-            "save_time": time.strftime("%Y-%m-%d %H:%M:%S"),
-        }
+        payload = self.build_save_payload()
+        if "created_at" not in payload and self.current_save_data.get("created_at"):
+            payload["created_at"] = self.current_save_data["created_at"]
+        payload["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
 
         save_path = save_game_state(self.current_save, payload)
+        self.current_save_data = dict(payload)
         self.set_status(f"已保存至 {save_path}", "info")
         self.show_main_interface()
-
-    def create_new_save_window(self) -> None:
-        win = tk.Toplevel(self.root)
-        win.title("创建新存档")
-        win.geometry("320x180")
-        win.resizable(False, False)
-
-        error_var = tk.StringVar(value="")
-        tk.Label(win, textvariable=error_var, font=("SimHei", 11), fg="#d32f2f").place(x=30, y=20)
-        tk.Label(win, text="输入新存档名称：", font=("SimHei", 13)).place(x=30, y=30)
-        entry = tk.Entry(win, font=("SimHei", 14), width=18)
-        entry.place(x=30, y=65)
-        entry.focus_set()
-
-        def cancel() -> None:
-            win.destroy()
-
-        def confirm() -> None:
-            name = entry.get().strip()
-            if not name:
-                error_var.set("存档名不能为空")
-                return
-
-            existing_names = PLAYER_SAVE_SLOTS + SYSTEM_SAVE_SLOTS + load_custom_saves()
-            if name in existing_names:
-                error_var.set("存档名已存在")
-                return
-
-            custom_saves = load_custom_saves()
-            custom_saves.append(name)
-            save_custom_saves(custom_saves)
-            self.save_status_message = f"已创建存档「{name}」"
-            win.destroy()
-            self.show_save_select()
-
-        tk.Button(
-            win,
-            text="✖",
-            font=("Arial", 22, "bold"),
-            width=4,
-            height=2,
-            bg="#ffcdd2",
-            fg="#e53935",
-            activebackground="#ffcdd2",
-            activeforeground="#b71c1c",
-            borderwidth=0,
-            command=cancel,
-        ).place(x=40, y=110)
-        tk.Button(
-            win,
-            text="✔",
-            font=("Arial", 22, "bold"),
-            width=4,
-            height=2,
-            bg="#c8e6c9",
-            fg="#43a047",
-            activebackground="#c8e6c9",
-            activeforeground="#1b5e20",
-            borderwidth=0,
-            command=confirm,
-        ).place(x=180, y=110)
-
-    def confirm_delete_save(self, save_name: str, save_type: str) -> None:
-        win = tk.Toplevel(self.root)
-        win.title("删除存档")
-        win.geometry("320x180")
-        win.resizable(False, False)
-
-        tk.Label(win, text="是否永久删除该存档？", font=("SimHei", 14, "bold")).place(x=50, y=40)
-
-        def cancel() -> None:
-            win.destroy()
-
-        def confirm() -> None:
-            if save_type == "player":
-                delete_save(save_name)
-            elif save_type == "custom":
-                custom_saves = load_custom_saves()
-                if save_name in custom_saves:
-                    custom_saves.remove(save_name)
-                    save_custom_saves(custom_saves)
-                delete_save(save_name)
-            self.save_status_message = f"已删除存档「{save_name}」"
-            win.destroy()
-            self.show_save_select()
-
-        tk.Button(
-            win,
-            text="✖",
-            font=("Arial", 22, "bold"),
-            width=4,
-            height=2,
-            bg="#ffcdd2",
-            fg="#e53935",
-            activebackground="#ffcdd2",
-            activeforeground="#b71c1c",
-            borderwidth=0,
-            command=cancel,
-        ).place(x=40, y=110)
-        tk.Button(
-            win,
-            text="✔",
-            font=("Arial", 22, "bold"),
-            width=4,
-            height=2,
-            bg="#c8e6c9",
-            fg="#43a047",
-            activebackground="#c8e6c9",
-            activeforeground="#1b5e20",
-            borderwidth=0,
-            command=confirm,
-        ).place(x=180, y=110)

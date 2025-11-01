@@ -1,13 +1,6 @@
 from typing import Dict, List
 
-from src.config.constants import (
-    HERO_SELECTIONS,
-    INIT_DIAMOND,
-    INIT_GOLD,
-    PLAYER_SAVE_SLOTS,
-    PORT_CONFIG,
-    RANK_CONFIG,
-)
+from src.config.constants import HERO_SELECTIONS, INIT_DIAMOND, INIT_GOLD, PORT_CONFIG, RANK_CONFIG
 from src.models.port import Port
 from src.models.ship import Ship
 
@@ -41,5 +34,4 @@ __all__ = [
     "create_ship",
     "create_player_state",
     "HERO_SELECTIONS",
-    "PLAYER_SAVE_SLOTS",
 ]

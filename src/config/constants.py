@@ -16,7 +16,7 @@ RANK_CONFIG = {
     "少将": 5,
     "中将": 5,
     "上将": 5,
-    "航海王": 0,
+    "航海统帅": 0,
 }
 
 # 货物配置（type: 0=普通，1=违禁）
@@ -31,23 +31,19 @@ CARGO_CONFIG = [
 # 港口配置
 PORT_CONFIG = [
     {"name": "深圳港", "type": 1, "country": "中国", "pos": (230, 360), "desc": "初始位置"},
-    {"name": "伦敦港", "type": 2, "country": "英国", "pos": (400, 150), "desc": "NPC港"},
-    {"name": "纽约港", "type": 2, "country": "美国", "pos": (600, 200), "desc": "NPC港"},
-    {"name": "东京港", "type": 2, "country": "日本", "pos": (250, 400), "desc": "NPC港"},
-    {"name": "达喀尔暗港", "type": 3, "country": "塞内加尔", "pos": (320, 120), "desc": "走私港"},
+    {"name": "伦敦港", "type": 2, "country": "英国", "pos": (400, 150), "desc": "贸易中心"},
+    {"name": "纽约港", "type": 2, "country": "美国", "pos": (600, 200), "desc": "工业巨港"},
+    {"name": "东京湾", "type": 2, "country": "日本", "pos": (250, 400), "desc": "贸易旺盛"},
+    {"name": "达喀尔暗港", "type": 3, "country": "塞内加尔", "pos": (320, 120), "desc": "走私据点"},
 ]
 
 # 船只载货上限
 SHIP_CARGO_LIMIT = {"max_normal": 3, "max_forbidden": 1}
 
-# 工程根目录及存档目录
-ROOT_DIR = Path(__file__).resolve().parents[2]
-SAVE_DIR = ROOT_DIR / "saves"
+# 存档目录（固定在 C 盘）
+SAVE_DIR = Path("C:/ShipGameSaves")
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
-# 英雄与存档默认名单
-HERO_NAMES = ["黄建华", "徐宁泽", "徐扬生"]
-HERO_SELECTIONS = ["黄建华", "徐宁泽", "徐扬生", "朱世平", "唐本忠"]
-PLAYER_SAVE_SLOTS = ["吴思哲", "徐齐熹", "黄宇嘉", "杨承翰"]
-SYSTEM_SAVE_SLOTS = ["默认存档", "测试存档"]
-SYSTEM_SAVE_SLOTS = ["默认存档", "测试存档"]
+# 默认英雄与默认存档
+HERO_SELECTIONS = ["黄建华", "徐宁泽", "徐扬生", "朱世明", "唐本源"]
+DEFAULT_SAVE_NAME = "测试存档"
