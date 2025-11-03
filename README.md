@@ -1,52 +1,45 @@
-# 航海贸易游戏
+# 航海贸易策略 Demo
 
-一个围绕航线规划与动态经济的策略贸易游戏。玩家需要在世界各港口之间买进卖出、规划最优航线并与其他商队互动，目标是在有限回合内积累最高财富与声望。
+基于“游戏数据与机制”文档重新实现的回合制贸易模拟 Demo。玩家需在世界港口间建造、签单、调度船队，并根据市场供需动态调整策略，最终积累财富与声望。
 
 > 若想了解完整的设计蓝图，请查看 [PLANNING.md](./PLANNING.md)；当前待办任务追踪可见 [TASKLIST.md](./TASKLIST.md)。
 
 ## 🎮 核心特色
 
-- **航线规划**：绘制连接港口的贸易路线，规则要求航线不能互相交叉。
-- **动态经济**：港口商品价格随供需波动，考验玩家对时机的把握。
-- **多身份玩法**：可以扮演商人或海盗，通过贸易、信息差或战斗获取利益。
-- **活跃世界**：NPC 商船会自主行动，随机事件（繁荣/萧条等）会改变全局市场。
+- **指令排程**：每回合可同时安排建设/研究、签订订单、船队调度等操作，统一结算。
+- **港口管理**：工人效率、多工人协作、仓库容量、泊位数量等都会影响建造与存储。
+- **贸易系统**：不同公司提供各类货物，订单存在提前期与跨港许可，货物具备保质期。
+- **动态市场**：各港口市场独立运行，供需波动直接影响价格，可作为 AI 训练数据。
+- **航运与销售**：船只按每回合航速推进，抵达后可自动就地出售或运回本港储存。
+- **研究加成**：研究“工人效率”“船只动力”“行情调查”等科技解锁长期收益。
 
 ## 🚀 快速体验 Demo
 
-当前仓库内包含一个 Tkinter 版本的 Demo，用于验证核心循环与界面流程。
+仓库内提供一个 Tkinter Demo，用于展示完整的回合制核心循环与 UI 流程。
 
 ### 环境要求
 
 - Python 3.10+
 - 操作系统需支持 Tkinter（Windows/macOS/Linux；若提示缺失，请先安装系统自带 Tk）
+- 核心运行仅依赖标准库；若需将数据库导出为 Parquet/DataFrame，可自行安装 `pandas`
 
 ### 启动方式
 
-在项目根目录执行：
+1. 初始化数据库（首次运行或需要重置时）：
 
-```bash
-python run.py
-# 或
-python -m src.main
-```
+   ```bash
+   python scripts/init_database.py --reset
+   ```
 
-首次运行时会自动创建 `saves/` 目录，玩家自定义存档列表会记录在 `saves/custom_saves.json`。
+2. 启动 Demo（Windows/macOS/Linux 均可）：
 
-### macOS 打包 (DMG)
+   ```bash
+   python run.py
+   # 或
+   python -m src.main
+   ```
 
-需要先安装 PyInstaller：
-
-```bash
-pip install --user pyinstaller
-```
-
-然后执行打包脚本：
-
-```bash
-scripts/build_mac_dmg.sh
-```
-
-脚本会在 `dist/ShipGame-mac.dmg` 生成可在 macOS 上安装的镜像，同时中间产物位于 `build/mac/` 与 `dist/mac/`。
+> 提示：首次启动会在 Windows 的 `C:/ShipGameData/ShipGame.db`（其他平台位于 `~/ShipGameData/ShipGame.db`）生成 SQLite 数据库。
 
 ## 🗂️ 代码结构概览
 
@@ -56,18 +49,20 @@ shipgame/
 ├── requirements.txt      # 依赖说明（目前仅标准库）
 ├── saves/                # 运行时生成的存档目录
 └── src/
-    ├── config/           # ConfigLayer：常量与默认配置
+    ├── config/           # 基础常量与路径定义
     │   └── constants.py
-    ├── models/           # DomainModels：货物/港口/船只等业务对象
-    │   ├── cargo.py
-    │   ├── port.py
-    │   └── ship.py
-    ├── services/         # GameServices：初始化与存档工具
-    │   ├── generators.py
-    │   └── persistence.py
-    ├── ui/               # UIRoot / UIDialogs：Tk 主界面与交互
+    ├── database/         # SQLite 管理与导出工具
+    │   ├── __init__.py
+    │   └── db.py
+    ├── game/             # 新版核心逻辑（数据模型、引擎、动作队列）
+    │   ├── __init__.py
+    │   ├── actions.py
+    │   ├── data_loader.py
+    │   ├── engine.py
+    │   └── models.py
+    ├── ui/               # Tkinter Demo
     │   └── app.py
-    └── main.py           # EntryPoint：启动 Tk 应用
+    └── main.py           # Tk 应用入口
 ```
 
 资源建议：
@@ -79,6 +74,29 @@ shipgame/
 - 课程内讨论或在群内沟通需求与分工。
 - 在 GitHub Issues 中提交 Bug/功能请求，或领取现有任务。
 - 设计文档、长期规划请参阅 [PLANNING.md](./PLANNING.md)。
+- 新版玩法架构说明详见 [docs/gameplay_design.md](./docs/gameplay_design.md)。
+
+## 📦 数据库初始化与数据科学支持
+
+- 设计详情参考 [docs/database_schema.md](./docs/database_schema.md)。
+- 首次运行或需要重建数据库时执行：
+
+  ```bash
+  python scripts/init_database.py --reset
+  ```
+
+  默认将在 Windows 的 `C:/ShipGameData/ShipGame.db`（其他平台在用户目录）生成 SQLite 数据库，并填充港口、货物、公司、研究等基础数据。
+
+- 需要导出指定数据表供深度学习使用时，可在代码中创建 `DatabaseManager` 实例并调用 `export_table`，例如：
+
+  ```python
+  from src.database import DatabaseManager
+
+  db = DatabaseManager()
+  db.export_table("market_state", format="csv")  # 或 format="parquet"（需 pandas）
+  ```
+
+  导出文件默认与数据库文件同目录，方便直接在 Windows 平台的训练环境中加载。
 
 ## 📬 联系方式
 

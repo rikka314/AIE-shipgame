@@ -1,0 +1,111 @@
+{
+  "version": "0.1.0",
+  "updated_at": "2025-11-02",
+  "description": "Initial campaign conditions (Section J).",
+  "initial_cash": 500.0,
+  "debt_ratio_limit": 1.0,
+  "home_ports": ["P-SZX"],
+  "workers": {
+    "P-SZX": 6,
+    "P-LON": 4,
+    "P-NYC": 5,
+    "P-TYO": 4,
+    "P-DKR": 3
+  },
+  "storage_capacity": {
+    "P-SZX": 1000,
+    "P-LON": 800,
+    "P-NYC": 1200,
+    "P-TYO": 900,
+    "P-DKR": 600
+  },
+  "fleet": [
+    {
+      "ship_class": "S1",
+      "quantity": 1,
+      "name": "开拓者号",
+      "home_port": "P-SZX"
+    }
+  ],
+  "starting_goods": [
+    {
+      "port": "P-SZX",
+      "goods_id": "G3",
+      "quantity": 20,
+      "shelf_life": "base"
+    },
+    {
+      "port": "P-SZX",
+      "goods_id": "G2",
+      "quantity": 10,
+      "shelf_life": "base"
+    }
+  ],
+  "research_levels": {
+    "R-EDU": 1,
+    "R-METHOD": 0,
+    "R-WORK": 0,
+    "R-SHIP": 0,
+    "R-MARKET": 0,
+    "R-FORECAST": 0,
+    "R-PM": 0,
+    "R-PERMIT": 0,
+    "R-COLD": 0,
+    "R-STORAGE": 0,
+    "R-DOCK": 0,
+    "R-HEDGE": 0
+  },
+  "starting_research_points": 20,
+  "market_seed": {
+    "price_bias_reference": "src/config/economy/market_catalog.json",
+    "port_multipliers_reference": "src/config/world/port_parameters.json",
+    "apply_noise": {
+      "type": "uniform",
+      "min": -0.05,
+      "max": 0.05,
+      "seed_scope": "per_save"
+    },
+    "ema_warmup_turns": 3
+  },
+  "difficulty_presets": {
+    "casual": {
+      "cash_multiplier": 1.15,
+      "starting_research_levels": {
+        "R-EDU": 2
+      },
+      "starting_research_points": 40,
+      "fee_multipliers": {
+        "dock": 0.85,
+        "storage": 0.85
+      }
+    },
+    "standard": {
+      "cash_multiplier": 1.0,
+      "starting_research_levels": {},
+      "starting_research_points": 20,
+      "fee_multipliers": {
+        "dock": 1.0,
+        "storage": 1.0
+      }
+    },
+    "hardcore": {
+      "cash_multiplier": 0.85,
+      "starting_research_levels": {
+        "R-EDU": 0
+      },
+      "starting_research_points": 0,
+      "fee_multipliers": {
+        "dock": 1.15,
+        "storage": 1.15
+      },
+      "intel_adjustments": {
+        "foreign_error_bonus": 0.1
+      }
+    }
+  },
+  "notes": [
+    "Initial market prices derived from market catalog base prices and port biases.",
+    "Workers and storage values align with Section B definitions.",
+    "Starting goods can be disabled via scenario flag if a pure empty start is desired."
+  ]
+}

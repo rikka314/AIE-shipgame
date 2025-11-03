@@ -1,0 +1,65 @@
+{
+  "version": "0.1.0",
+  "updated_at": "2025-11-02",
+  "description": "Per-port baseline economy parameters aligned with Section B design.",
+  "general": {
+    "dock_expansion_increment": 1,
+    "max_dock_bonus": 3,
+    "storage_upgrade_increment_vu": 200,
+    "legal_market_multiplier_default": 1.0,
+    "contraband_market_multiplier_default": 0.2
+  },
+  "ports": [
+    {
+      "port_id": "P-SZX",
+      "free_dock_limit": 2,
+      "storage_capacity_vu": 1000,
+      "base_workers": 6,
+      "foreign_storage_fee_multiplier": 0.0,
+      "legal_market_multiplier": 1.0,
+      "contraband_market_multiplier": 0.2,
+      "notes": "Home starter hub: free storage and ample workforce to kick-start construction."
+    },
+    {
+      "port_id": "P-LON",
+      "free_dock_limit": 1,
+      "storage_capacity_vu": 800,
+      "base_workers": 4,
+      "foreign_storage_fee_multiplier": 1.3,
+      "legal_market_multiplier": 1.2,
+      "contraband_market_multiplier": 0.2,
+      "notes": "Trade hub with healthy legal demand but moderate space constraints."
+    },
+    {
+      "port_id": "P-NYC",
+      "free_dock_limit": 1,
+      "storage_capacity_vu": 1200,
+      "base_workers": 5,
+      "foreign_storage_fee_multiplier": 1.4,
+      "legal_market_multiplier": 1.3,
+      "contraband_market_multiplier": 0.2,
+      "notes": "Industrial supply anchor; highest legal market multiplier but steeper storage fees."
+    },
+    {
+      "port_id": "P-TYO",
+      "free_dock_limit": 1,
+      "storage_capacity_vu": 900,
+      "base_workers": 4,
+      "foreign_storage_fee_multiplier": 1.2,
+      "legal_market_multiplier": 1.1,
+      "contraband_market_multiplier": 0.2,
+      "notes": "Vibrant trade port with balanced storage and workforce."
+    },
+    {
+      "port_id": "P-DKR",
+      "free_dock_limit": 1,
+      "storage_capacity_vu": 600,
+      "base_workers": 3,
+      "foreign_storage_fee_multiplier": 1.6,
+      "legal_market_multiplier": 0.6,
+      "contraband_market_multiplier": 1.5,
+      "notes": "Smuggling-focused port: tight storage, high fees, but dominant contraband supply."
+    }
+  ]
+}
+

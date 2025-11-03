@@ -1,0 +1,549 @@
+{
+  "version": "0.1.0",
+  "updated_at": "2025-11-02",
+  "description": "Per-port company roster with goods mapping and order scaling factors.",
+  "ports": [
+    {
+      "port_id": "P-SZX",
+      "companies": [
+        {
+          "id": "SZX-C01",
+          "name": "粤海微电子",
+          "goods_id": "G3",
+          "requires_permit": false,
+          "order_scale": 1.0,
+          "tags": [
+            "tech",
+            "baseline"
+          ],
+          "notes": "标准中单消费电子供货商。"
+        },
+        {
+          "id": "SZX-C02",
+          "name": "深湾智器",
+          "goods_id": "G3",
+          "requires_permit": false,
+          "order_scale": 1.2,
+          "tags": [
+            "tech",
+            "premium"
+          ],
+          "notes": "高端小批，利润与速度兼顾。"
+        },
+        {
+          "id": "SZX-C03",
+          "name": "前海粮贸",
+          "goods_id": "G1",
+          "requires_permit": false,
+          "order_scale": 0.9,
+          "tags": [
+            "food",
+            "bulk"
+          ],
+          "notes": "稳定散货需求，走量首选。"
+        },
+        {
+          "id": "SZX-C04",
+          "name": "南山制药",
+          "goods_id": "G6",
+          "requires_permit": true,
+          "order_scale": 1.0,
+          "tags": [
+            "pharma",
+            "regulated"
+          ],
+          "notes": "常规许可医药，审批稳定。"
+        },
+        {
+          "id": "SZX-C05",
+          "name": "盐田冷链",
+          "goods_id": "G2",
+          "requires_permit": false,
+          "order_scale": 0.9,
+          "tags": [
+            "seafood",
+            "perishable"
+          ],
+          "notes": "中等量海产，考验冷链与速度。"
+        },
+        {
+          "id": "SZX-C06",
+          "name": "蛟龙工配",
+          "goods_id": "G5",
+          "requires_permit": false,
+          "order_scale": 1.1,
+          "tags": [
+            "industrial",
+            "bulk"
+          ],
+          "notes": "大单工业部件供应。"
+        },
+        {
+          "id": "SZX-C07",
+          "name": "龙岗智造",
+          "goods_id": "G5",
+          "requires_permit": false,
+          "order_scale": 0.7,
+          "tags": [
+            "industrial",
+            "express"
+          ],
+          "notes": "小批快单，适合调度补缺。"
+        },
+        {
+          "id": "SZX-C08",
+          "name": "宝安创芯",
+          "goods_id": "G3",
+          "requires_permit": false,
+          "order_scale": 0.6,
+          "tags": [
+            "tech",
+            "express"
+          ],
+          "notes": "试水型电子小单。"
+        },
+        {
+          "id": "SZX-C09",
+          "name": "蛇口康疗",
+          "goods_id": "G6",
+          "requires_permit": true,
+          "order_scale": 0.7,
+          "tags": [
+            "pharma",
+            "special"
+          ],
+          "notes": "尖端医药，小量但审批严。"
+        }
+      ]
+    },
+    {
+      "port_id": "P-LON",
+      "companies": [
+        {
+          "id": "LON-C01",
+          "name": "泰晤士雅集",
+          "goods_id": "G4",
+          "requires_permit": false,
+          "order_scale": 1.1,
+          "tags": [
+            "luxury",
+            "flagship"
+          ],
+          "notes": "高端奢侈主力。"
+        },
+        {
+          "id": "LON-C02",
+          "name": "梅菲尔定制",
+          "goods_id": "G4",
+          "requires_permit": false,
+          "order_scale": 0.8,
+          "tags": [
+            "luxury",
+            "boutique"
+          ],
+          "notes": "限量精品单，适合小船。"
+        },
+        {
+          "id": "LON-C03",
+          "name": "伦药联合",
+          "goods_id": "G6",
+          "requires_permit": true,
+          "order_scale": 1.0,
+          "tags": [
+            "pharma",
+            "regulated"
+          ],
+          "notes": "常规医药量，审批稳定。"
+        },
+        {
+          "id": "LON-C04",
+          "name": "皇家制剂",
+          "goods_id": "G6",
+          "requires_permit": true,
+          "order_scale": 0.7,
+          "tags": [
+            "pharma",
+            "premium"
+          ],
+          "notes": "高附加值小单，审批时间更长。"
+        },
+        {
+          "id": "LON-C05",
+          "name": "伦敦海产行",
+          "goods_id": "G2",
+          "requires_permit": false,
+          "order_scale": 0.8,
+          "tags": [
+            "seafood",
+            "perishable"
+          ],
+          "notes": "北海特供，订单相对小。"
+        },
+        {
+          "id": "LON-C06",
+          "name": "泰晤士粮仓",
+          "goods_id": "G1",
+          "requires_permit": false,
+          "order_scale": 0.9,
+          "tags": [
+            "food",
+            "bulk"
+          ],
+          "notes": "保底粮食需求。"
+        },
+        {
+          "id": "LON-C07",
+          "name": "伦工精机",
+          "goods_id": "G5",
+          "requires_permit": false,
+          "order_scale": 0.9,
+          "tags": [
+            "industrial",
+            "precision"
+          ],
+          "notes": "精密工业部件，收益稳定。"
+        },
+        {
+          "id": "LON-C08",
+          "name": "金丝雀货代",
+          "goods_id": "G3",
+          "requires_permit": false,
+          "order_scale": 0.6,
+          "tags": [
+            "tech",
+            "express"
+          ],
+          "notes": "针对散单与快线补货的货代。"
+        }
+      ]
+    },
+    {
+      "port_id": "P-NYC",
+      "companies": [
+        {
+          "id": "NYC-C01",
+          "name": "自由机械",
+          "goods_id": "G5",
+          "requires_permit": false,
+          "order_scale": 1.2,
+          "tags": [
+            "industrial",
+            "bulk"
+          ],
+          "notes": "大型工业部件供应。"
+        },
+        {
+          "id": "NYC-C02",
+          "name": "帝国粮贸",
+          "goods_id": "G1",
+          "requires_permit": false,
+          "order_scale": 1.1,
+          "tags": [
+            "food",
+            "bulk"
+          ],
+          "notes": "美州大宗粮食出口。"
+        },
+        {
+          "id": "NYC-C03",
+          "name": "曼岛精品",
+          "goods_id": "G4",
+          "requires_permit": false,
+          "order_scale": 0.8,
+          "tags": [
+            "luxury",
+            "boutique"
+          ],
+          "notes": "精品时尚供应商。"
+        },
+        {
+          "id": "NYC-C04",
+          "name": "自由电子",
+          "goods_id": "G3",
+          "requires_permit": false,
+          "order_scale": 0.9,
+          "tags": [
+            "tech",
+            "baseline"
+          ],
+          "notes": "科技配件供应，量中等。"
+        },
+        {
+          "id": "NYC-C05",
+          "name": "哈德逊药业",
+          "goods_id": "G6",
+          "requires_permit": true,
+          "order_scale": 1.0,
+          "tags": [
+            "pharma",
+            "regulated"
+          ],
+          "notes": "大型医药订单。"
+        },
+        {
+          "id": "NYC-C06",
+          "name": "长岛制药",
+          "goods_id": "G6",
+          "requires_permit": true,
+          "order_scale": 0.6,
+          "tags": [
+            "pharma",
+            "premium"
+          ],
+          "notes": "高附加值小量药品。"
+        },
+        {
+          "id": "NYC-C07",
+          "name": "东海岸渔市",
+          "goods_id": "G2",
+          "requires_permit": false,
+          "order_scale": 0.8,
+          "tags": [
+            "seafood",
+            "perishable"
+          ],
+          "notes": "冷链淡水鱼供货。"
+        },
+        {
+          "id": "NYC-C08",
+          "name": "自由军备",
+          "goods_id": "G7",
+          "requires_permit": true,
+          "order_scale": 0.5,
+          "tags": [
+            "contraband",
+            "high_risk"
+          ],
+          "notes": "军火黑市渠道，审批难度高。"
+        },
+        {
+          "id": "NYC-C09",
+          "name": "新罗克港务",
+          "goods_id": "G1",
+          "requires_permit": false,
+          "order_scale": 0.6,
+          "tags": [
+            "food",
+            "express"
+          ],
+          "notes": "快速补货粮行。"
+        }
+      ]
+    },
+    {
+      "port_id": "P-TYO",
+      "companies": [
+        {
+          "id": "TYO-C01",
+          "name": "秋叶原电产",
+          "goods_id": "G3",
+          "requires_permit": false,
+          "order_scale": 1.2,
+          "tags": [
+            "tech",
+            "premium"
+          ],
+          "notes": "顶级电子产品出口。"
+        },
+        {
+          "id": "TYO-C02",
+          "name": "东京良品",
+          "goods_id": "G3",
+          "requires_permit": false,
+          "order_scale": 0.8,
+          "tags": [
+            "tech",
+            "express"
+          ],
+          "notes": "快速补货消费电子。"
+        },
+        {
+          "id": "TYO-C03",
+          "name": "筑地渔联",
+          "goods_id": "G2",
+          "requires_permit": false,
+          "order_scale": 1.1,
+          "tags": [
+            "seafood",
+            "perishable"
+          ],
+          "notes": "高品质海产大单。"
+        },
+        {
+          "id": "TYO-C04",
+          "name": "江户冷链",
+          "goods_id": "G2",
+          "requires_permit": false,
+          "order_scale": 0.7,
+          "tags": [
+            "seafood",
+            "express"
+          ],
+          "notes": "短线冷链小单。"
+        },
+        {
+          "id": "TYO-C05",
+          "name": "银座精品",
+          "goods_id": "G4",
+          "requires_permit": false,
+          "order_scale": 1.0,
+          "tags": [
+            "luxury",
+            "flagship"
+          ],
+          "notes": "高端时尚主力。"
+        },
+        {
+          "id": "TYO-C06",
+          "name": "神田匠制",
+          "goods_id": "G4",
+          "requires_permit": false,
+          "order_scale": 0.6,
+          "tags": [
+            "luxury",
+            "boutique"
+          ],
+          "notes": "限量款，应对高端需求。"
+        },
+        {
+          "id": "TYO-C07",
+          "name": "关东工配",
+          "goods_id": "G5",
+          "requires_permit": false,
+          "order_scale": 0.9,
+          "tags": [
+            "industrial",
+            "baseline"
+          ],
+          "notes": "均衡工业部件供应。"
+        },
+        {
+          "id": "TYO-C08",
+          "name": "东都药品",
+          "goods_id": "G6",
+          "requires_permit": true,
+          "order_scale": 0.9,
+          "tags": [
+            "pharma",
+            "regulated"
+          ],
+          "notes": "审批稳定的医药货源。"
+        },
+        {
+          "id": "TYO-C09",
+          "name": "武藏医研",
+          "goods_id": "G6",
+          "requires_permit": true,
+          "order_scale": 0.6,
+          "tags": [
+            "pharma",
+            "premium"
+          ],
+          "notes": "实验型药品订单，利润高。"
+        }
+      ]
+    },
+    {
+      "port_id": "P-DKR",
+      "companies": [
+        {
+          "id": "DKR-C01",
+          "name": "萨黑尔军贸",
+          "goods_id": "G7",
+          "requires_permit": true,
+          "order_scale": 1.0,
+          "tags": [
+            "contraband",
+            "high_risk"
+          ],
+          "notes": "违禁核心军火渠道。"
+        },
+        {
+          "id": "DKR-C02",
+          "name": "撒赫勒兵工",
+          "goods_id": "G7",
+          "requires_permit": true,
+          "order_scale": 0.6,
+          "tags": [
+            "contraband",
+            "premium"
+          ],
+          "notes": "更隐蔽军火订单。"
+        },
+        {
+          "id": "DKR-C03",
+          "name": "大西洋尘雾",
+          "goods_id": "G8",
+          "requires_permit": true,
+          "order_scale": 1.1,
+          "tags": [
+            "contraband",
+            "high_value"
+          ],
+          "notes": "高利润麻醉品大单。"
+        },
+        {
+          "id": "DKR-C04",
+          "name": "西非夜雾",
+          "goods_id": "G8",
+          "requires_permit": true,
+          "order_scale": 0.7,
+          "tags": [
+            "contraband",
+            "stealth"
+          ],
+          "notes": "隐蔽小批走私。"
+        },
+        {
+          "id": "DKR-C05",
+          "name": "西非远洋",
+          "goods_id": "G2",
+          "requires_permit": false,
+          "order_scale": 0.9,
+          "tags": [
+            "seafood",
+            "perishable"
+          ],
+          "notes": "盐腌海产供应。"
+        },
+        {
+          "id": "DKR-C06",
+          "name": "撒哈拉粮行",
+          "goods_id": "G1",
+          "requires_permit": false,
+          "order_scale": 0.7,
+          "tags": [
+            "food",
+            "relief"
+          ],
+          "notes": "区域补给粮食。"
+        },
+        {
+          "id": "DKR-C07",
+          "name": "塞内加尔杂货",
+          "goods_id": "G1",
+          "requires_permit": false,
+          "order_scale": 0.5,
+          "tags": [
+            "food",
+            "express"
+          ],
+          "notes": "临时急单补货。"
+        },
+        {
+          "id": "DKR-C08",
+          "name": "曼宁自由行",
+          "goods_id": "G3",
+          "requires_permit": false,
+          "order_scale": 0.4,
+          "tags": [
+            "tech",
+            "gray_market"
+          ],
+          "notes": "小众黑市电子货。"
+        }
+      ]
+    }
+  ]
+}
+

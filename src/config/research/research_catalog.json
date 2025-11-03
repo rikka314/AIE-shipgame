@@ -1,0 +1,278 @@
+{
+  "version": "0.2.0",
+  "updated_at": "2025-11-02",
+  "description": "Research topics, RP cost curves, effect mappings, and future hooks (Sections G & H).",
+  "formula": "RP_cost(level) = round_to(base * growth^(level-1), step)",
+  "round_to": 5,
+  "topics": [
+    {
+      "id": "R-EDU",
+      "slug": "education",
+      "name": {
+        "zh_cn": "教育培训",
+        "en": "Education"
+      },
+      "category": "economy",
+      "max_level": 5,
+      "base_rp": 80,
+      "growth": 1.35,
+      "level_costs": [80, 110, 145, 200, 265],
+      "effects": {
+        "type": "rp_flat_bonus",
+        "per_level_addition": [3, 6, 9, 12, 15],
+        "application": "per_port_per_turn"
+      },
+      "metadata": {
+        "design_notes": "Linear additive gains; pairs cleanly with RP multipliers.",
+        "status": "active"
+      }
+    },
+    {
+      "id": "R-METHOD",
+      "slug": "research_methods",
+      "name": {
+        "zh_cn": "研究方法",
+        "en": "Research Methods"
+      },
+      "category": "economy",
+      "max_level": 5,
+      "base_rp": 95,
+      "growth": 1.38,
+      "level_costs": [95, 130, 180, 250, 350],
+      "effects": {
+        "type": "rp_multiplier",
+        "per_level_multiplier": [1.06, 1.124, 1.191, 1.263, 1.338],
+        "multiplier_cap": 1.4
+      },
+      "metadata": {
+        "design_notes": "Soft exponential growth; compounds with Education and research labs.",
+        "status": "active"
+      }
+    },
+    {
+      "id": "R-WORK",
+      "slug": "worker_efficiency",
+      "name": {
+        "zh_cn": "工人效率",
+        "en": "Worker Efficiency"
+      },
+      "category": "construction",
+      "max_level": 5,
+      "base_rp": 100,
+      "growth": 1.4,
+      "level_costs": [100, 140, 195, 275, 385],
+      "effects": {
+        "type": "worker_efficiency_multiplier",
+        "per_level_multiplier": [1.08, 1.166, 1.26, 1.361, 1.469],
+        "multiplier_cap": 1.5
+      },
+      "metadata": {
+        "design_notes": "Multiplicative with synergy(n); keeps build pacing meaningful.",
+        "status": "active"
+      }
+    },
+    {
+      "id": "R-SHIP",
+      "slug": "ship_speed",
+      "name": {
+        "zh_cn": "船速提升",
+        "en": "Ship Speed"
+      },
+      "category": "logistics",
+      "max_level": 5,
+      "base_rp": 120,
+      "growth": 1.45,
+      "level_costs": [120, 175, 250, 365, 530],
+      "effects": {
+        "type": "ship_speed_multiplier",
+        "per_level_multiplier": [1.07, 1.145, 1.225, 1.311, 1.403],
+        "multiplier_cap": 1.5
+      },
+      "metadata": {
+        "design_notes": "Speeds up loops without erasing ship-class distinctions.",
+        "status": "active"
+      }
+    },
+    {
+      "id": "R-MARKET",
+      "slug": "market_scouting",
+      "name": {
+        "zh_cn": "行情调查",
+        "en": "Market Scouting"
+      },
+      "category": "intel",
+      "max_level": 5,
+      "base_rp": 90,
+      "growth": 1.35,
+      "level_costs": [90, 120, 165, 225, 300],
+      "effects": {
+        "type": "intel_error_reduction",
+        "local_error_caps": [0.075, 0.056, 0.042, 0.031, 0.023],
+        "foreign_error_caps": [0.35, 0.245, 0.172, 0.12, 0.1],
+        "local_floor": 0.02,
+        "foreign_floor": 0.1
+      },
+      "metadata": {
+        "design_notes": "Rapidly refines home-port intel; foreign intel still retains uncertainty.",
+        "status": "active"
+      }
+    },
+    {
+      "id": "R-FORECAST",
+      "slug": "price_forecast",
+      "name": {
+        "zh_cn": "价格预测",
+        "en": "Price Forecasting"
+      },
+      "category": "intel",
+      "max_level": 5,
+      "base_rp": 110,
+      "growth": 1.45,
+      "level_costs": [110, 160, 230, 335, 490],
+      "effects": {
+        "type": "forecast_error_reduction",
+        "forecast_error_caps": [0.3, 0.225, 0.169, 0.127, 0.12],
+        "error_floor": 0.12
+      },
+      "metadata": {
+        "design_notes": "Improves planning horizon without granting omniscience.",
+        "status": "active"
+      }
+    },
+    {
+      "id": "R-PM",
+      "slug": "project_management",
+      "name": {
+        "zh_cn": "项目管理",
+        "en": "Project Management"
+      },
+      "category": "economy",
+      "max_level": 5,
+      "base_rp": 105,
+      "growth": 1.38,
+      "level_costs": [105, 145, 200, 280, 390],
+      "effects": {
+        "type": "global_research_slots",
+        "extra_slots_timeline": {
+          "2": 1,
+          "4": 2
+        }
+      },
+      "metadata": {
+        "design_notes": "Adds global research queue slots at key milestones.",
+        "status": "active"
+      }
+    },
+    {
+      "id": "R-PERMIT",
+      "slug": "permit_negotiation",
+      "name": {
+        "zh_cn": "许可优化",
+        "en": "Permit Negotiation"
+      },
+      "category": "regulation",
+      "max_level": 5,
+      "base_rp": 95,
+      "growth": 1.35,
+      "level_costs": [95, 130, 175, 235, 320],
+      "effects": {
+        "type": "permit_latency_delta",
+        "per_level_delta": [0, -1, -1, -2, -2],
+        "min_latency": 0
+      },
+      "metadata": {
+        "design_notes": "Future feature hook; shortens permit turnaround.",
+        "status": "planned"
+      }
+    },
+    {
+      "id": "R-COLD",
+      "slug": "cold_chain",
+      "name": {
+        "zh_cn": "冷链技术",
+        "en": "Cold Chain"
+      },
+      "category": "logistics",
+      "max_level": 5,
+      "base_rp": 120,
+      "growth": 1.42,
+      "level_costs": [120, 170, 235, 325, 450],
+      "effects": {
+        "type": "perishable_shelf_life_multiplier",
+        "per_level_multiplier": [1.0, 1.1, 1.2, 1.3, 1.4],
+        "applies_to_tags": ["perishable"]
+      },
+      "metadata": {
+        "design_notes": "Extends shelf life for perishable goods; planned future update.",
+        "status": "planned"
+      }
+    },
+    {
+      "id": "R-STORAGE",
+      "slug": "storage_optimization",
+      "name": {
+        "zh_cn": "存储优化",
+        "en": "Storage Optimization"
+      },
+      "category": "economy",
+      "max_level": 5,
+      "base_rp": 110,
+      "growth": 1.38,
+      "level_costs": [110, 150, 205, 285, 390],
+      "effects": {
+        "type": "foreign_storage_multiplier",
+        "per_level_multiplier": [1.0, 0.95, 0.9, 0.8, 0.6],
+        "multiplier_floor": 0.6
+      },
+      "metadata": {
+        "design_notes": "Reduces foreign storage fees; planned hook.",
+        "status": "planned"
+      }
+    },
+    {
+      "id": "R-DOCK",
+      "slug": "dock_automation",
+      "name": {
+        "zh_cn": "码头自动化",
+        "en": "Dock Automation"
+      },
+      "category": "logistics",
+      "max_level": 5,
+      "base_rp": 130,
+      "growth": 1.45,
+      "level_costs": [130, 185, 260, 365, 495],
+      "effects": {
+        "type": "free_dock_bonus",
+        "per_level_bonus": [0, 0, 1, 1, 1],
+        "port_cap": 3
+      },
+      "metadata": {
+        "design_notes": "Unlocks additional free dock slots after level 3; planned.",
+        "status": "planned"
+      }
+    },
+    {
+      "id": "R-HEDGE",
+      "slug": "contract_hedging",
+      "name": {
+        "zh_cn": "合同风控",
+        "en": "Contract Hedging"
+      },
+      "category": "finance",
+      "max_level": 5,
+      "base_rp": 115,
+      "growth": 1.4,
+      "level_costs": [115, 160, 220, 300, 410],
+      "effects": {
+        "type": "penalty_multiplier",
+        "per_level_multiplier": [1.0, 1.0, 0.9, 0.9, 0.8],
+        "multiplier_floor": 0.6
+      },
+      "metadata": {
+        "design_notes": "Reduces contract penalty exposure; future scenario slot.",
+        "status": "planned"
+      }
+    }
+  ]
+}
+

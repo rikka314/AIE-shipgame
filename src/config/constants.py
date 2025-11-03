@@ -1,8 +1,11 @@
+import os
 from pathlib import Path
 
 # 游戏初始资源
-INIT_GOLD = 100
-INIT_DIAMOND = 10
+INIT_GOLD = 500
+INIT_DIAMOND = 50
+# 货币换算：10 金币 = 1 钻石
+GOLD_PER_DIAMOND = 10
 
 # 军衔与晋升所需星数
 RANK_CONFIG = {
@@ -43,6 +46,15 @@ SHIP_CARGO_LIMIT = {"max_normal": 3, "max_forbidden": 1}
 # 存档目录（固定在 C 盘）
 SAVE_DIR = Path("C:/ShipGameSaves")
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
+
+# 数据与数据库目录（兼容 Windows / 其他平台）
+if os.name == "nt":
+    DATA_DIR = Path("C:/ShipGameData")
+else:
+    DATA_DIR = Path.home() / "ShipGameData"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+DATABASE_PATH = DATA_DIR / "ShipGame.db"
 
 # 默认英雄与默认存档
 HERO_SELECTIONS = ["黄建华", "徐宁泽", "徐扬生", "朱世明", "唐本源"]

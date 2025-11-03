@@ -1,0 +1,1416 @@
+{
+  "version": "0.1.0",
+  "updated_at": "2025-11-02",
+  "description": "Global and foundational game economy parameters (Design Section A).",
+  "groups": {
+    "currency": {
+      "description": "Global settlement currency, balance visibility, and debt policy.",
+      "notes": [
+        "Display precision emphasises readability while internal precision avoids cumulative rounding drift."
+      ],
+      "parameters": {
+        "code": {
+          "value": "C",
+          "value_type": "str",
+          "unit": null,
+          "description": "Primary settlement currency code shown to players.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "economy",
+            "ui"
+          ],
+          "metadata": {
+            "display_label": "Credit"
+          }
+        },
+        "display_precision": {
+          "value": 1,
+          "value_type": "int",
+          "unit": "decimal_places",
+          "description": "Number of decimal places shown to players for currency balances.",
+          "tunable": true,
+          "bounds": [
+            0,
+            2
+          ],
+          "tags": [
+            "economy",
+            "ui"
+          ],
+          "metadata": {
+            "rationale": "Match typical economic UI while keeping granularity for tactical planning."
+          }
+        },
+        "internal_precision": {
+          "value": 2,
+          "value_type": "int",
+          "unit": "decimal_places",
+          "description": "Precision retained internally for currency computation to limit floating error.",
+          "tunable": true,
+          "bounds": [
+            2,
+            4
+          ],
+          "tags": [
+            "economy",
+            "simulation"
+          ],
+          "metadata": {
+            "rationale": "Keeps deterministic replay while allowing high-fidelity auditing if required."
+          }
+        },
+        "allow_negative_balance": {
+          "value": true,
+          "value_type": "bool",
+          "unit": null,
+          "description": "Whether players may run a negative cash balance (limited by max debt ratio).",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "economy",
+            "difficulty"
+          ],
+          "metadata": {
+            "impact": "Enables early-game resilience without forcing restart loops."
+          }
+        },
+        "max_debt_ratio": {
+          "value": 1.0,
+          "value_type": "float",
+          "unit": "ratio_of_initial_cash",
+          "description": "Maximum debt permitted relative to initial cash endowment.",
+          "tunable": true,
+          "bounds": [
+            0.5,
+            2.5
+          ],
+          "tags": [
+            "economy",
+            "difficulty",
+            "ai-tuning"
+          ],
+          "metadata": {
+            "rationale": "Prevents early bankruptcy spiral while preserving pressure to manage leverage.",
+            "sensitivity": "High"
+          }
+        },
+        "debt_interest_rate": {
+          "value": 0.015,
+          "value_type": "float",
+          "unit": "per_turn",
+          "description": "Interest applied each turn on outstanding debt (compounded).",
+          "tunable": true,
+          "bounds": [
+            0.005,
+            0.04
+          ],
+          "tags": [
+            "economy",
+            "difficulty",
+            "ai-tuning"
+          ],
+          "metadata": {
+            "rationale": "Low enough to sustain short-term borrowing, high enough to discourage long-term debt.",
+            "compounding": "per_turn"
+          }
+        },
+        "savings_interest_rate": {
+          "value": 0.0,
+          "value_type": "float",
+          "unit": "per_turn",
+          "description": "Interest paid on positive cash balances.",
+          "tunable": true,
+          "bounds": [
+            0.0,
+            0.01
+          ],
+          "tags": [
+            "economy",
+            "difficulty"
+          ],
+          "metadata": {
+            "rationale": "Set to zero to keep decisions focused on trade loops rather than idle capital gains."
+          }
+        }
+      }
+    },
+    "rounding": {
+      "description": "Canonical rounding strategies for economy and logistics.",
+      "notes": [
+        "Apply rounding only after aggregating to prevent systematic drift."
+      ],
+      "parameters": {
+        "price_mode": {
+          "value": "bankers",
+          "value_type": "str",
+          "unit": null,
+          "description": "Rounding mode for currency amounts (bankers rounding).",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "economy",
+            "simulation"
+          ],
+          "metadata": {
+            "python_equivalent": "round(x, ndigits)"
+          }
+        },
+        "price_precision": {
+          "value": 1,
+          "value_type": "int",
+          "unit": "decimal_places",
+          "description": "Decimal places kept when rounding currency values for presentation or storage.",
+          "tunable": true,
+          "bounds": [
+            0,
+            2
+          ],
+          "tags": [
+            "economy",
+            "ui"
+          ],
+          "metadata": {
+            "dependent_parameter": "currency.display_precision"
+          }
+        },
+        "quantity_mode": {
+          "value": "floor",
+          "value_type": "str",
+          "unit": null,
+          "description": "Rounding mode for item quantities (floor to whole units).",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "logistics"
+          ],
+          "metadata": {
+            "rationale": "Prevents overselling or overloading beyond physical stock."
+          }
+        },
+        "quantity_precision": {
+          "value": 0,
+          "value_type": "int",
+          "unit": "units",
+          "description": "Granularity for quantity rounding (0 means whole units only).",
+          "tunable": true,
+          "bounds": [
+            0,
+            1
+          ],
+          "tags": [
+            "logistics"
+          ],
+          "metadata": {
+            "rationale": "Future proof if fractional logistics become necessary."
+          }
+        },
+        "settlement_sequence": {
+          "value": [
+            "per_item_exact",
+            "aggregate_sum",
+            "final_round"
+          ],
+          "value_type": "list[str]",
+          "unit": null,
+          "description": "Order of operations for currency settlement to maintain determinism.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "economy",
+            "simulation",
+            "ai-tuning"
+          ],
+          "metadata": {
+            "note": "Expose sequence for auditing and future what-if simulations."
+          }
+        }
+      }
+    },
+    "random_seed": {
+      "description": "Random seed governance for reproducibility and experimentation.",
+      "notes": [
+        "Fixed per-save seed guarantees deterministic replays; debug override is only for controlled testing."
+      ],
+      "parameters": {
+        "mode": {
+          "value": "per_save_fixed",
+          "value_type": "str",
+          "unit": null,
+          "description": "Primary seeding strategy applied when creating a new save.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "replayability",
+            "ai-training"
+          ],
+          "metadata": {
+            "options": [
+              "per_save_fixed",
+              "per_session"
+            ]
+          }
+        },
+        "allow_manual_input": {
+          "value": true,
+          "value_type": "bool",
+          "unit": null,
+          "description": "Expose manual seed entry to players when starting a new campaign.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "replayability",
+            "ui"
+          ],
+          "metadata": {
+            "impact": "Enables shared challenges and competitive parity."
+          }
+        },
+        "default_behavior": {
+          "value": "auto_generated",
+          "value_type": "str",
+          "unit": null,
+          "description": "Fallback behaviour when no manual seed is provided.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "replayability"
+          ],
+          "metadata": {
+            "generator": "cryptographically_secure"
+          }
+        },
+        "debug_override": {
+          "value": true,
+          "value_type": "bool",
+          "unit": null,
+          "description": "Allow developers to enforce a seed via configuration flags for testing.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "devtools"
+          ],
+          "metadata": {
+            "env_toggle": "SEED_DEBUG_OVERRIDE"
+          }
+        },
+        "persistence_scope": {
+          "value": "save_file",
+          "value_type": "str",
+          "unit": null,
+          "description": "Scope within which the seed remains constant.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "replayability",
+            "ai-training"
+          ],
+          "metadata": {
+            "rationale": "Seeds travel with save-file to allow deterministic branching analytics."
+          }
+        }
+      }
+    },
+    "construction": {
+      "description": "Buildable projects, workload curves, and economic levers for Section C.",
+      "notes": [
+        "Workload and cash curves use multiplicative growth so balancing can scale smoothly across future chapters."
+      ],
+      "parameters": {
+        "build_type_catalog": {
+          "value": [
+            {
+              "id": "warehouse_expansion",
+              "label": "WarehouseExp",
+              "category": "infrastructure",
+              "max_level": 5,
+              "workload": {
+                "base_wu": 120,
+                "growth": 1.35
+              },
+              "cash_cost_ratio": {
+                "base": 0.6,
+                "growth": 1.25
+              },
+              "benefits": {
+                "capacity_increment_vu": 200
+              },
+              "workers_cap": 6,
+              "notes": [
+                "Early volume buffer; 3-5 turn completion with four workers baseline.",
+                "Higher levels support long-haul arbitrage without trivialising stock pressure."
+              ]
+            },
+            {
+              "id": "dock_slots",
+              "label": "DockSlots",
+              "category": "infrastructure",
+              "max_level": 3,
+              "workload": {
+                "base_wu": 220,
+                "growth": 1.5
+              },
+              "cash_cost_ratio": {
+                "base": 0.9,
+                "growth": 1.35
+              },
+              "benefits": {
+                "free_dock_increment": 1
+              },
+              "workers_cap": 5,
+              "notes": [
+                "Controls port congestion pacing; each level adds one free friendly berth."
+              ]
+            },
+            {
+              "id": "research_lab",
+              "label": "ResearchLab",
+              "category": "research",
+              "max_level": 3,
+              "workload": {
+                "base_wu": 180,
+                "growth": 1.45
+              },
+              "cash_cost_ratio": {
+                "base": 0.7,
+                "growth": 1.3
+              },
+              "benefits": {
+                "research_slots_increment": 1,
+                "research_speed_multipliers": [
+                  1.1,
+                  1.2,
+                  1.35
+                ]
+              },
+              "workers_cap": 4,
+              "notes": [
+                "Provides long-term mastery leverage; labs scale RP throughput and slot count."
+              ]
+            },
+            {
+              "id": "worker_housing",
+              "label": "WorkerHousing",
+              "category": "infrastructure",
+              "max_level": 3,
+              "workload": {
+                "base_wu": 160,
+                "growth": 1.4
+              },
+              "cash_cost_ratio": {
+                "base": 0.5,
+                "growth": 1.25
+              },
+              "benefits": {
+                "additional_workers": 2
+              },
+              "workers_cap": 5,
+              "notes": [
+                "Expands labour pool to support wider build queues and research staffing."
+              ]
+            },
+            {
+              "id": "construction_office",
+              "label": "ConstrOffice",
+              "category": "infrastructure",
+              "max_level": 2,
+              "workload": {
+                "base_wu": 200,
+                "growth": 1.5
+              },
+              "cash_cost_ratio": {
+                "base": 0.8,
+                "growth": 1.3
+              },
+              "benefits": {
+                "parallel_projects_bonus": 1
+              },
+              "workers_cap": 4,
+              "notes": [
+                "Raises concurrent build limit, preventing late-game queue lock."
+              ]
+            },
+            {
+              "id": "ship_light",
+              "label": "NewShip-Light",
+              "category": "shipyard",
+              "max_level": 1,
+              "workload": {
+                "base_wu": 240,
+                "growth": 1.0
+              },
+              "cash_cost_ratio": {
+                "base": 0.8,
+                "growth": 1.0
+              },
+              "benefits": {
+                "ship_class": "light"
+              },
+              "workers_cap": 4,
+              "notes": [
+                "Entry vessel for agile transport; calibrated for early debt tolerance."
+              ]
+            },
+            {
+              "id": "ship_medium",
+              "label": "NewShip-Medium",
+              "category": "shipyard",
+              "max_level": 1,
+              "workload": {
+                "base_wu": 420,
+                "growth": 1.0
+              },
+              "cash_cost_ratio": {
+                "base": 1.6,
+                "growth": 1.0
+              },
+              "benefits": {
+                "ship_class": "medium"
+              },
+              "workers_cap": 4,
+              "notes": [
+                "Mid-tier hull balancing cargo and speed upgrades."
+              ]
+            },
+            {
+              "id": "ship_heavy",
+              "label": "NewShip-Heavy",
+              "category": "shipyard",
+              "max_level": 1,
+              "workload": {
+                "base_wu": 700,
+                "growth": 1.0
+              },
+              "cash_cost_ratio": {
+                "base": 3.0,
+                "growth": 1.0
+              },
+              "benefits": {
+                "ship_class": "heavy"
+              },
+              "workers_cap": 4,
+              "notes": [
+                "High-capacity freighter; anchors late-game logistics."
+              ]
+            }
+          ],
+          "value_type": "list[dict]",
+          "unit": null,
+          "description": "Master list of buildable projects with workload and cost curves.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "construction",
+            "design",
+            "ai-tuning"
+          ],
+          "metadata": {
+            "scaling_equation": "cost = base * growth^(level-1)",
+            "cash_denominator": "C0"
+          }
+        },
+        "workload_formula": {
+          "value": {
+            "expression": "cost_WU(level) = base_wu * growth^(level-1)",
+            "units": "WU",
+            "reference_worker_rate": 1.0
+          },
+          "value_type": "dict",
+          "unit": null,
+          "description": "How workload numbers translate into turn counts given worker efficiency.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "construction",
+            "simulation"
+          ],
+          "metadata": {
+            "assumes": "1 worker = eff_base 1.0 WU/turn before synergy."
+          }
+        },
+        "cash_payment_profile": {
+          "value": {
+            "upfront_ratio": 0.1,
+            "progress_ratio": 0.8,
+            "completion_ratio": 0.1,
+            "refundable_portion": "unspent_progress"
+          },
+          "value_type": "dict",
+          "unit": "ratio_of_project_cost",
+          "description": "Distribution of cash flows across the build lifecycle.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "economy",
+            "construction"
+          ],
+          "metadata": {
+            "cancel_policy": "retain upfront; refund remaining progress-linked payments."
+          }
+        },
+        "parallel_limits": {
+          "value": {
+            "base_slots": 2,
+            "per_office_bonus": 1,
+            "max_slots": 4
+          },
+          "value_type": "dict",
+          "unit": "projects",
+          "description": "Per-port concurrent build caps and upgrade path.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "construction",
+            "difficulty"
+          ],
+          "metadata": {
+            "bonus_source": "construction_office"
+          }
+        },
+        "level_gate_policy": {
+          "value": "sequential",
+          "value_type": "str",
+          "unit": null,
+          "description": "Whether higher levels require prior levels completed.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "construction"
+          ],
+          "metadata": {
+            "options": [
+              "sequential",
+              "branching"
+            ]
+          }
+        },
+        "shipyard_rules": {
+          "value": {
+            "completion_immediacy": true,
+            "unlock_requirements": "none",
+            "maint_cost_placeholder": 0.0
+          },
+          "value_type": "dict",
+          "unit": null,
+          "description": "Policies for ship construction projects.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "construction",
+            "ships"
+          ],
+          "metadata": {
+            "note": "Ship hull stats calibrated elsewhere; here we track build cadence and cost."
+          }
+        }
+      }
+    },
+    "workers": {
+      "description": "Worker assignment caps, synergy curve, and handling rules.",
+      "notes": [
+        "Synergy caps at 15% total boost to avoid runaway snowball; per-project worker caps steer players toward parallelism."
+      ],
+      "parameters": {
+        "max_workers_per_project": {
+          "value": {
+            "warehouse_expansion": 6,
+            "dock_slots": 5,
+            "research_lab": 4,
+            "worker_housing": 5,
+            "construction_office": 4,
+            "ship_light": 4,
+            "ship_medium": 4,
+            "ship_heavy": 4
+          },
+          "value_type": "dict",
+          "unit": "workers",
+          "description": "Hard caps on simultaneous workers assigned per project type.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "construction",
+            "difficulty"
+          ],
+          "metadata": {
+            "rationale": "Prevents infinite stacking, encouraging queue management."
+          }
+        },
+        "synergy_function": {
+          "value": {
+            "type": "capped_exponential",
+            "formula": "synergy(n) = min((1 + 0.05)^(n-1), 1.15)",
+            "increment": 0.05,
+            "cap": 1.15
+          },
+          "value_type": "dict",
+          "unit": "multiplier",
+          "description": "Efficiency multiplier applied to total worker output per project.",
+          "tunable": true,
+          "bounds": [
+            1.0,
+            1.5
+          ],
+          "tags": [
+            "construction",
+            "ai-tuning"
+          ],
+          "metadata": {
+            "reference": "Design Section C – synergy already fixed."
+          }
+        },
+        "reassignment_policy": {
+          "value": {
+            "progress_retained": true,
+            "reassignment_cooldown_turns": 0,
+            "synergy_recalc_on_move": true
+          },
+          "value_type": "dict",
+          "unit": null,
+          "description": "Rules for moving workers between projects.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "construction",
+            "simulation"
+          ],
+          "metadata": {
+            "note": "No penalty for pausing projects, respecting player flexibility."
+          }
+        },
+        "base_efficiency_reference": {
+          "value": 1.0,
+          "value_type": "float",
+          "unit": "WU_per_turn",
+          "description": "Baseline worker throughput before research or synergy modifiers.",
+          "tunable": true,
+          "bounds": [
+            0.5,
+            2.0
+          ],
+          "tags": [
+            "construction",
+            "research"
+          ],
+          "metadata": {
+            "link": "Research effects stack multiplicatively on this baseline."
+          }
+        }
+      }
+    },
+    "map": {
+      "description": "World map scaffolding and geometry controls for the five-port legacy layout.",
+      "notes": [
+        "Bounding box includes +10% margin on both axes to leave room for future ports without rescaling existing coordinates."
+      ],
+      "parameters": {
+        "port_catalog_version": {
+          "value": "1.0.0",
+          "value_type": "str",
+          "unit": null,
+          "description": "Version of the port catalogue expected by the current balance sheet.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "world",
+            "simulation"
+          ],
+          "metadata": {
+            "file": "src/config/world/port_catalog.json"
+          }
+        },
+        "default_bounding_box": {
+          "value": {
+            "min_x": 193.0,
+            "max_x": 637.0,
+            "min_y": 92.0,
+            "max_y": 428.0
+          },
+          "value_type": "dict",
+          "unit": "DU",
+          "description": "Baseline map extent with 10% padding beyond current port coordinates.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "world",
+            "ui"
+          ],
+          "metadata": {
+            "padding_ratio": 0.1,
+            "source_ports": [
+              "P-SZX",
+              "P-LON",
+              "P-NYC",
+              "P-TYO",
+              "P-DKR"
+            ]
+          }
+        },
+        "coordinate_margin_ratio": {
+          "value": 0.1,
+          "value_type": "float",
+          "unit": "ratio",
+          "description": "Default padding percentage applied when computing map bounds from port coordinates.",
+          "tunable": true,
+          "bounds": [
+            0.05,
+            0.2
+          ],
+          "tags": [
+            "world",
+            "ui"
+          ],
+          "metadata": {
+            "impact": "Higher margin leaves more fog for future content but shrinks screen utilization."
+          }
+        }
+      }
+    },
+    "port_economy": {
+      "description": "Fees, capacity formulas, and market baselines for port gameplay.",
+      "notes": [
+        "Per-port overrides live in src/config/world/port_parameters.json and should reference these shared formulas."
+      ],
+      "parameters": {
+        "home_port_id": {
+          "value": "P-SZX",
+          "value_type": "str",
+          "unit": null,
+          "description": "Identifier of the player's starting home port.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "world",
+            "progression"
+          ],
+          "metadata": {
+            "legacy_id": 1
+          }
+        },
+        "dock_over_fee_formula": {
+          "value": {
+            "base_multiplier": 0.5,
+            "tier_increment": 0.25,
+            "ship_class_rates": {
+              "light": 3.0,
+              "medium": 6.0,
+              "heavy": 10.0
+            },
+            "currency_unit": "C",
+            "period": "per_turn"
+          },
+          "value_type": "dict",
+          "unit": null,
+          "description": "Formula for own-port over-capacity docking fees per ship per turn.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "economy",
+            "ports"
+          ],
+          "metadata": {
+            "equation": "fee(k) = base_multiplier * ship_rate * (1 + tier_increment * (k-1))",
+            "k_definition": "k-th vessel exceeding free dock slots"
+          }
+        },
+        "foreign_dock_fee_rates": {
+          "value": {
+            "light": 3.0,
+            "medium": 6.0,
+            "heavy": 10.0
+          },
+          "value_type": "dict",
+          "unit": "C_per_turn",
+          "description": "Per-turn docking fees in foreign ports by ship class.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "economy",
+            "ports"
+          ],
+          "metadata": {
+            "note": "Set higher than home over-cap base to encourage brief stays."
+          }
+        },
+        "foreign_storage_fee": {
+          "value": {
+            "base_rate": 0.02,
+            "unit": "C_per_VU_per_turn",
+            "home_port_rate": 0.0
+          },
+          "value_type": "dict",
+          "unit": null,
+          "description": "Baseline warehouse fee structure applied to goods stored outside the home port.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "economy",
+            "ports"
+          ],
+          "metadata": {
+            "per_port_multiplier_source": "port_parameters.json"
+          }
+        },
+        "market_initial_stock_formula": {
+          "value": {
+            "expression": "M0 = base_g * port_multiplier * (1 + noise)",
+            "noise": {
+              "distribution": "uniform",
+              "min": -0.1,
+              "max": 0.1,
+              "seed_scope": "per_save"
+            }
+          },
+          "value_type": "dict",
+          "unit": null,
+          "description": "Rule for seeding port×goods market stock with mild deterministic noise.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "economy",
+            "market",
+            "ai-training"
+          ],
+          "metadata": {
+            "port_multiplier_source": "port_parameters.json",
+            "base_g_owner": "goods definitions"
+          }
+        },
+        "contraband_supply_multipliers": {
+          "value": {
+            "default": 0.2,
+            "overrides": {
+              "P-DKR": 1.5
+            }
+          },
+          "value_type": "dict",
+          "unit": "ratio",
+          "description": "Relative stock multipliers for contraband goods by port.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "economy",
+            "market"
+          ],
+          "metadata": {
+            "note": "Apply on top of legal multipliers for the same port."
+          }
+        }
+      }
+    },
+    "orders": {
+      "description": "Global order execution rules covering payments, permits, and storage reservations.",
+      "notes": [
+        "Keeps contract flow predictable while leaving room for future scenario tuning."
+      ],
+      "parameters": {
+        "prepay_ratio": {
+          "value": 0.5,
+          "value_type": "float",
+          "unit": "ratio",
+          "description": "Fraction of contract value paid upfront when an order is accepted.",
+          "tunable": true,
+          "bounds": [
+            0.3,
+            0.7
+          ],
+          "tags": [
+            "economy",
+            "orders"
+          ],
+          "metadata": {
+            "impact": "Higher prepay increases cashflow pressure but reduces counterparty risk."
+          }
+        },
+        "penalty_ratio": {
+          "value": 0.3333333333,
+          "value_type": "float",
+          "unit": "ratio",
+          "description": "Penalty charged on contract value when the player defaults.",
+          "tunable": true,
+          "bounds": [
+            0.2,
+            0.5
+          ],
+          "tags": [
+            "economy",
+            "orders"
+          ],
+          "metadata": {
+            "note": "Matches design spec of 1/3 penalty."
+          }
+        },
+        "permit_latency_turns": {
+          "value": 1,
+          "value_type": "int",
+          "unit": "turns",
+          "description": "Delay between permit application and approval response.",
+          "tunable": true,
+          "bounds": [
+            1,
+            3
+          ],
+          "tags": [
+            "orders",
+            "regulation"
+          ],
+          "metadata": {
+            "applies_to": [
+              "pharmaceuticals",
+              "contraband"
+            ]
+          }
+        },
+        "reserve_capacity_mode": {
+          "value": "pre_authorize",
+          "value_type": "str",
+          "unit": null,
+          "description": "How warehouse capacity is handled while waiting for permit approval.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "logistics",
+            "orders"
+          ],
+          "metadata": {
+            "options": [
+              "pre_authorize",
+              "post_authorize"
+            ],
+            "note": "Pre-authorize reserves capacity immediately; rejection releases it."
+          }
+        },
+        "remote_sale_requirement": {
+          "value": "ship_present",
+          "value_type": "str",
+          "unit": null,
+          "description": "Rule gating sales in foreign ports.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "orders",
+            "ports"
+          ],
+          "metadata": {
+            "note": "Foreign port sales require player's ship on-site during the turn."
+          }
+        }
+      }
+    },
+    "navigation": {
+      "description": "Ship movement and routing policies.",
+      "notes": [
+        "Route locking reinforces strategic planning; arrival actions resolve immediately upon docking."
+      ],
+      "parameters": {
+        "route_lock_mode": {
+          "value": "no_midcourse_change",
+          "value_type": "str",
+          "unit": null,
+          "description": "Whether ships can alter routes mid-voyage.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "ships",
+            "simulation"
+          ],
+          "metadata": {
+            "options": [
+              "no_midcourse_change",
+              "allow_adjust_once"
+            ]
+          }
+        },
+        "arrival_actions": {
+          "value": {
+            "allow_load_on_arrival": true,
+            "allow_sell_on_arrival": true,
+            "allows_chain_orders": false
+          },
+          "value_type": "dict",
+          "unit": null,
+          "description": "Actions permitted the turn a ship arrives.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "ships",
+            "logistics"
+          ],
+          "metadata": {
+            "note": "Load/unload immediate; chain orders reserved for future mechanics."
+          }
+        },
+        "movement_resolution": {
+          "value": "distance_per_turn",
+          "value_type": "str",
+          "unit": null,
+          "description": "How movement progress is tracked each turn.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "ships"
+          ],
+          "metadata": {
+            "distance_unit": "DU",
+            "resolution": "ship completes voyage once cumulative distance >= route length"
+          }
+        },
+        "mix_cargo_penalty": {
+          "value": 0.0,
+          "value_type": "float",
+          "unit": "multiplier",
+          "description": "Additional penalty for carrying mixed cargo types.",
+          "tunable": true,
+          "bounds": [
+            0.0,
+            0.2
+          ],
+          "tags": [
+            "ships",
+            "logistics"
+          ],
+          "metadata": {
+            "note": "Zero maintains current design; tunable for scenario variants."
+          }
+        }
+      }
+    },
+    "market_system": {
+      "description": "Global market toggles and references for pricing configuration.",
+      "notes": [
+        "Detailed per-goods coefficients live in src/config/economy/market_catalog.json."
+      ],
+      "parameters": {
+        "pricing_model_reference": {
+          "value": "src/config/economy/market_catalog.json",
+          "value_type": "str",
+          "unit": null,
+          "description": "Relative path to the market catalog used by the economy engine.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "market",
+            "economy"
+          ],
+          "metadata": {
+            "versioned": true
+          }
+        },
+        "demand_model": {
+          "value": "seasonal_linear_elasticity",
+          "value_type": "str",
+          "unit": null,
+          "description": "Type of demand function applied across goods.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "market"
+          ],
+          "metadata": {
+            "formula": "D = max(d_floor, dem0 * (1 - epsilon * (p/p0 - 1)) * (1 + season) * (1 + noise))"
+          }
+        },
+        "injection_model": {
+          "value": "baseline_plus_feedback",
+          "value_type": "str",
+          "unit": null,
+          "description": "Supply injection rule name.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "market"
+          ],
+          "metadata": {
+            "formula": "inject = inj0 + theta * max(D - S, 0)"
+          }
+        },
+        "player_supply_impact_mode": {
+          "value": "next_turn_supply_adjustment",
+          "value_type": "str",
+          "unit": null,
+          "description": "How player sales feed back into market supply.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "market",
+            "player_impact"
+          ],
+          "metadata": {
+            "note": "Supply_{t+1} += mu * quantity_sold"
+          }
+        }
+      }
+    },
+    "maintenance": {
+      "description": "Per-turn upkeep defaults for construction and research systems.",
+      "notes": [
+        "Section G design keeps upkeep at zero by default; scenarios may override."
+      ],
+      "parameters": {
+        "build_project_upkeep": {
+          "value": 0.0,
+          "value_type": "float",
+          "unit": "C_per_turn",
+          "description": "Maintenance charged per active construction project.",
+          "tunable": true,
+          "bounds": [
+            0.0,
+            5.0
+          ],
+          "tags": [
+            "construction",
+            "fees"
+          ],
+          "metadata": {
+            "note": "Default zero; enable for advanced scenarios."
+          }
+        },
+        "research_upkeep": {
+          "value": 0.0,
+          "value_type": "float",
+          "unit": "C_per_turn",
+          "description": "Maintenance charged per active research queue item.",
+          "tunable": true,
+          "bounds": [
+            0.0,
+            5.0
+          ],
+          "tags": [
+            "research",
+            "fees"
+          ],
+          "metadata": {
+            "note": "Set to zero to keep focus on RP economy."
+          }
+        }
+      }
+    },
+    "research_economy": {
+      "description": "Research RP cost curves and accounting policies.",
+      "notes": [
+        "Cost tables live in src/config/research/research_catalog.json and use RP-only expenditures."
+      ],
+      "parameters": {
+        "catalog_reference": {
+          "value": "src/config/research/research_catalog.json",
+          "value_type": "str",
+          "unit": null,
+          "description": "Relative path to research catalog in use.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "research"
+          ],
+          "metadata": {
+            "versioned": true
+          }
+        },
+        "cost_formula": {
+          "value": "round_to(base * growth^(level-1), step=5)",
+          "value_type": "str",
+          "unit": null,
+          "description": "Canonical RP cost formula for all research topics.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "research"
+          ],
+          "metadata": {
+            "step": 5,
+            "currency": "RP_only"
+          }
+        },
+        "cancellation_policy": {
+          "value": {
+            "retain_progress": true,
+            "refund_unspent_rp": true,
+            "cash_refund": 0.0
+          },
+          "value_type": "dict",
+          "unit": null,
+          "description": "Accounting rules when cancelling research.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "research",
+            "economy"
+          ],
+          "metadata": {
+            "note": "Matches Section G spec; no monetary cost."
+          }
+        }
+      }
+    },
+    "intel_system": {
+      "description": "Intel investigation and forecast governance.",
+      "notes": [
+        "Detailed settings live in src/config/intel/intel_catalog.json."
+      ],
+      "parameters": {
+        "catalog_reference": {
+          "value": "src/config/intel/intel_catalog.json",
+          "value_type": "str",
+          "unit": null,
+          "description": "Relative path to intel catalog in use.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "intel"
+          ],
+          "metadata": {
+            "versioned": true
+          }
+        },
+        "investigation_distribution": {
+          "value": "truncated_laplace",
+          "value_type": "str",
+          "unit": null,
+          "description": "Distribution family used for investigation noise.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "intel",
+            "noise"
+          ],
+          "metadata": {
+            "scale_ratio": 0.6
+          }
+        },
+        "forecast_frequency_turns": {
+          "value": 10,
+          "value_type": "int",
+          "unit": "turns",
+          "description": "Turns between forecast batch refreshes.",
+          "tunable": true,
+          "bounds": [
+            5,
+            15
+          ],
+          "tags": [
+            "intel",
+            "forecast"
+          ],
+          "metadata": {
+            "note": "Aligns with Section I default cadence."
+          }
+        },
+        "forecast_entries_per_batch": {
+          "value": 12,
+          "value_type": "int",
+          "unit": "entries",
+          "description": "How many forecasts are issued each batch.",
+          "tunable": true,
+          "bounds": [
+            8,
+            20
+          ],
+          "tags": [
+            "intel",
+            "forecast"
+          ],
+          "metadata": {
+            "port_min": 2
+          }
+        }
+      }
+    },
+    "initial_state": {
+      "description": "Campaign starting conditions and scenario toggles.",
+      "notes": [
+        "Full configuration lives in src/config/init/initial_state.json."
+      ],
+      "parameters": {
+        "catalog_reference": {
+          "value": "src/config/init/initial_state.json",
+          "value_type": "str",
+          "unit": null,
+          "description": "Relative path to initial state catalog.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "initial_state",
+            "progression"
+          ],
+          "metadata": {
+            "versioned": true
+          }
+        },
+        "starting_goods_enabled": {
+          "value": true,
+          "value_type": "bool",
+          "unit": null,
+          "description": "Whether to grant tutorial starting cargo.",
+          "tunable": true,
+          "bounds": null,
+          "tags": [
+            "initial_state",
+            "tutorial"
+          ],
+          "metadata": {
+            "goods_ids": [
+              "G2",
+              "G3"
+            ]
+          }
+        }
+      }
+    },
+    "stability": {
+      "description": "System-wide caps and emergency controls for prices, queues, and simulations.",
+      "notes": [
+        "Detailed limits are stored in src/config/system/stability_catalog.json."
+      ],
+      "parameters": {
+        "catalog_reference": {
+          "value": "src/config/system/stability_catalog.json",
+          "value_type": "str",
+          "unit": null,
+          "description": "Relative path to stability catalog.",
+          "tunable": false,
+          "bounds": null,
+          "tags": [
+            "stability",
+            "economy"
+          ],
+          "metadata": {
+            "versioned": true
+          }
+        },
+        "price_change_limit": {
+          "value": 0.35,
+          "value_type": "float",
+          "unit": "ratio",
+          "description": "Maximum single-step relative price change before smoothing.",
+          "tunable": true,
+          "bounds": [
+            0.1,
+            0.6
+          ],
+          "tags": [
+            "stability",
+            "market"
+          ],
+          "metadata": {
+            "note": "Matches single_step_change_limit in stability catalog."
+          }
+        },
+        "max_transactions_per_turn": {
+          "value": 10000,
+          "value_type": "int",
+          "unit": "transactions",
+          "description": "Safety cap on processed transaction records per turn.",
+          "tunable": true,
+          "bounds": [
+            2000,
+            20000
+          ],
+          "tags": [
+            "stability"
+          ],
+          "metadata": {
+            "note": "Beyond this threshold, operations should be batched to the next turn."
+          }
+        }
+      }
+    }
+  }
+}

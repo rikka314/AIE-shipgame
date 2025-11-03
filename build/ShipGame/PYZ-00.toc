@@ -384,53 +384,13 @@
    'C:\\Users\\Steve '
    'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\__init__.py',
    'PYMODULE'),
-  ('src.config',
-   'C:\\Users\\Steve '
-   'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\config\\__init__.py',
-   'PYMODULE'),
-  ('src.config.constants',
-   'C:\\Users\\Steve '
-   'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\config\\constants.py',
-   'PYMODULE'),
   ('src.main',
    'C:\\Users\\Steve '
    'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\main.py',
    'PYMODULE'),
-  ('src.models',
-   'C:\\Users\\Steve '
-   'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\models\\__init__.py',
-   'PYMODULE'),
-  ('src.models.cargo',
-   'C:\\Users\\Steve '
-   'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\models\\cargo.py',
-   'PYMODULE'),
-  ('src.models.port',
-   'C:\\Users\\Steve '
-   'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\models\\port.py',
-   'PYMODULE'),
-  ('src.models.ship',
-   'C:\\Users\\Steve '
-   'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\models\\ship.py',
-   'PYMODULE'),
-  ('src.services',
-   'C:\\Users\\Steve '
-   'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\services\\__init__.py',
-   'PYMODULE'),
-  ('src.services.generators',
-   'C:\\Users\\Steve '
-   'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\services\\generators.py',
-   'PYMODULE'),
-  ('src.services.persistence',
-   'C:\\Users\\Steve '
-   'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\services\\persistence.py',
-   'PYMODULE'),
   ('src.ui',
    'C:\\Users\\Steve '
    'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\ui\\__init__.py',
-   'PYMODULE'),
-  ('src.ui.app',
-   'C:\\Users\\Steve '
-   'Huang\\iCloudDrive\\Learn\\AIE1901\\shipgame\\src\\ui\\app.py',
    'PYMODULE'),
   ('statistics',
    'C:\\Users\\Steve '
@@ -463,22 +423,6 @@
   ('threading',
    'C:\\Users\\Steve '
    'Huang\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\threading.py',
-   'PYMODULE'),
-  ('tkinter',
-   'C:\\Users\\Steve '
-   'Huang\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\tkinter\\__init__.py',
-   'PYMODULE'),
-  ('tkinter.commondialog',
-   'C:\\Users\\Steve '
-   'Huang\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\tkinter\\commondialog.py',
-   'PYMODULE'),
-  ('tkinter.constants',
-   'C:\\Users\\Steve '
-   'Huang\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\tkinter\\constants.py',
-   'PYMODULE'),
-  ('tkinter.messagebox',
-   'C:\\Users\\Steve '
-   'Huang\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\tkinter\\messagebox.py',
    'PYMODULE'),
   ('token',
    'C:\\Users\\Steve '

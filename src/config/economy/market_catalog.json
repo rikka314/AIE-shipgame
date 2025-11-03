@@ -1,0 +1,288 @@
+{
+  "version": "0.1.0",
+  "updated_at": "2025-11-02",
+  "description": "Market pricing and supply-demand parameters for Section F.",
+  "pricing_model": {
+    "formula": "p_raw = p0 * (S / D) ^ (-k); p_t = clip(alpha * p_raw + (1-alpha) * p_{t-1}, [p_min, p_max])",
+    "player_impact_policy": "sales_adjust_next_turn_supply",
+    "player_impact_note": "Player sales add mu * q_player to next turn supply only.",
+    "distance_unit": "DU",
+    "time_unit": "turn",
+    "remarks": "Warehouses and markets remain separate; demand floors and injection floors guard against collapse."
+  },
+  "goods": [
+    {
+      "goods_id": "G1",
+      "base_price": 2.4,
+      "price_exponent": 0.6,
+      "smoothing_alpha": 0.25,
+      "price_bounds": {
+        "min_multiplier": 0.7,
+        "max_multiplier": 1.3
+      },
+      "demand_baseline": 30.0,
+      "injection_baseline": 18.0,
+      "injection_feedback": 0.35,
+      "demand_elasticity": 0.2,
+      "seasonality": {
+        "amplitude": 0.05,
+        "period": 12,
+        "phase_offset": 0.0
+      },
+      "stochastic_noise": {
+        "type": "normal",
+        "sigma": 0.05
+      },
+      "player_impact_mu": 0.25,
+      "supply_floor": 5.0,
+      "demand_floor": 10.0,
+      "tags": [
+        "bulk",
+        "low_margin"
+      ],
+      "notes": "Staple grain markets are slow-moving with narrow price band."
+    },
+    {
+      "goods_id": "G2",
+      "base_price": 7.0,
+      "price_exponent": 0.8,
+      "smoothing_alpha": 0.4,
+      "price_bounds": {
+        "min_multiplier": 0.6,
+        "max_multiplier": 1.4
+      },
+      "demand_baseline": 14.0,
+      "injection_baseline": 8.0,
+      "injection_feedback": 0.35,
+      "demand_elasticity": 0.25,
+      "seasonality": {
+        "amplitude": 0.3,
+        "period": 12,
+        "phase_offset": 0.0
+      },
+      "stochastic_noise": {
+        "type": "normal",
+        "sigma": 0.08
+      },
+      "player_impact_mu": 0.35,
+      "supply_floor": 2.0,
+      "demand_floor": 4.0,
+      "tags": [
+        "perishable",
+        "short_route"
+      ],
+      "notes": "Seafood sees strong seasonality and reacts meaningfully to player disruption."
+    },
+    {
+      "goods_id": "G3",
+      "base_price": 8.0,
+      "price_exponent": 0.9,
+      "smoothing_alpha": 0.3,
+      "price_bounds": {
+        "min_multiplier": 0.8,
+        "max_multiplier": 1.6
+      },
+      "demand_baseline": 12.0,
+      "injection_baseline": 7.0,
+      "injection_feedback": 0.35,
+      "demand_elasticity": 0.3,
+      "seasonality": {
+        "amplitude": 0.05,
+        "period": 12,
+        "phase_offset": 0.0
+      },
+      "stochastic_noise": {
+        "type": "normal",
+        "sigma": 0.06
+      },
+      "player_impact_mu": 0.4,
+      "supply_floor": 2.0,
+      "demand_floor": 4.0,
+      "tags": [
+        "high_value",
+        "mid_volume"
+      ],
+      "notes": "Consumer electronics encourage agile, price-sensitive trading."
+    },
+    {
+      "goods_id": "G4",
+      "base_price": 12.0,
+      "price_exponent": 1.0,
+      "smoothing_alpha": 0.3,
+      "price_bounds": {
+        "min_multiplier": 0.8,
+        "max_multiplier": 1.8
+      },
+      "demand_baseline": 6.0,
+      "injection_baseline": 4.0,
+      "injection_feedback": 0.35,
+      "demand_elasticity": 0.35,
+      "seasonality": {
+        "amplitude": 0.1,
+        "period": 12,
+        "phase_offset": 0.0
+      },
+      "stochastic_noise": {
+        "type": "normal",
+        "sigma": 0.07
+      },
+      "player_impact_mu": 0.45,
+      "supply_floor": 1.0,
+      "demand_floor": 2.0,
+      "tags": [
+        "luxury",
+        "high_margin"
+      ],
+      "notes": "Luxury fashion carries wide swing potential and strong player influence."
+    },
+    {
+      "goods_id": "G5",
+      "base_price": 6.5,
+      "price_exponent": 0.8,
+      "smoothing_alpha": 0.25,
+      "price_bounds": {
+        "min_multiplier": 0.8,
+        "max_multiplier": 1.5
+      },
+      "demand_baseline": 18.0,
+      "injection_baseline": 11.0,
+      "injection_feedback": 0.35,
+      "demand_elasticity": 0.25,
+      "seasonality": {
+        "amplitude": 0.0,
+        "period": 12,
+        "phase_offset": 0.0
+      },
+      "stochastic_noise": {
+        "type": "normal",
+        "sigma": 0.05
+      },
+      "player_impact_mu": 0.3,
+      "supply_floor": 3.0,
+      "demand_floor": 6.0,
+      "tags": [
+        "industrial",
+        "mid_margin"
+      ],
+      "notes": "Industrial components form the mid-game backbone with moderate volatility."
+    },
+    {
+      "goods_id": "G6",
+      "base_price": 9.0,
+      "price_exponent": 0.9,
+      "smoothing_alpha": 0.3,
+      "price_bounds": {
+        "min_multiplier": 0.9,
+        "max_multiplier": 1.7
+      },
+      "demand_baseline": 8.0,
+      "injection_baseline": 5.0,
+      "injection_feedback": 0.3,
+      "demand_elasticity": 0.25,
+      "seasonality": {
+        "amplitude": 0.05,
+        "period": 12,
+        "phase_offset": 0.0
+      },
+      "stochastic_noise": {
+        "type": "normal",
+        "sigma": 0.06
+      },
+      "player_impact_mu": 0.35,
+      "supply_floor": 1.0,
+      "demand_floor": 2.0,
+      "tags": [
+        "pharma",
+        "regulated"
+      ],
+      "notes": "Permit-bound pharmaceuticals have steady demand with manageable volatility."
+    },
+    {
+      "goods_id": "G7",
+      "base_price": 16.0,
+      "price_exponent": 1.1,
+      "smoothing_alpha": 0.2,
+      "price_bounds": {
+        "min_multiplier": 0.9,
+        "max_multiplier": 2.2
+      },
+      "demand_baseline": 4.0,
+      "injection_baseline": 2.0,
+      "injection_feedback": 0.25,
+      "demand_elasticity": 0.15,
+      "seasonality": {
+        "amplitude": 0.0,
+        "period": 12,
+        "phase_offset": 0.0
+      },
+      "stochastic_noise": {
+        "type": "normal",
+        "sigma": 0.1
+      },
+      "player_impact_mu": 0.5,
+      "supply_floor": 0.0,
+      "demand_floor": 1.0,
+      "tags": [
+        "contraband",
+        "high_risk"
+      ],
+      "notes": "Arms markets react strongly to player intervention and keep low natural supply."
+    },
+    {
+      "goods_id": "G8",
+      "base_price": 22.0,
+      "price_exponent": 1.2,
+      "smoothing_alpha": 0.2,
+      "price_bounds": {
+        "min_multiplier": 1.0,
+        "max_multiplier": 2.5
+      },
+      "demand_baseline": 3.0,
+      "injection_baseline": 2.0,
+      "injection_feedback": 0.2,
+      "demand_elasticity": 0.1,
+      "seasonality": {
+        "amplitude": 0.0,
+        "period": 12,
+        "phase_offset": 0.0
+      },
+      "stochastic_noise": {
+        "type": "normal",
+        "sigma": 0.12
+      },
+      "player_impact_mu": 0.6,
+      "supply_floor": 0.0,
+      "demand_floor": 1.0,
+      "tags": [
+        "contraband",
+        "high_value"
+      ],
+      "notes": "Narcotics exhibit extremely high margins and are very sensitive to player volume."
+    }
+  ],
+  "port_price_bias": {
+    "P-SZX": {
+      "G3": 0.95,
+      "G5": 0.97
+    },
+    "P-LON": {
+      "G4": 1.08,
+      "G6": 1.03
+    },
+    "P-NYC": {
+      "G5": 0.95,
+      "G1": 0.97
+    },
+    "P-TYO": {
+      "G3": 0.95,
+      "G2": 0.97
+    },
+    "P-DKR": {
+      "G7": 0.9,
+      "G8": 0.9,
+      "default": 1.05
+    },
+    "default": 1.0
+  }
+}
+

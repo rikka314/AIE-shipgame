@@ -23,3 +23,4 @@ missing module named posix - imported by posixpath (optional), shutil (condition
 missing module named resource - imported by posix (top-level)
 missing module named _posixsubprocess - imported by subprocess (conditional)
 missing module named fcntl - imported by subprocess (optional)
+invalid module named src.ui.app - imported by src.main (top-level)

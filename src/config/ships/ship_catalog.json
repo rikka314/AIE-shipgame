@@ -1,0 +1,64 @@
+{
+  "version": "0.1.0",
+  "updated_at": "2025-11-02",
+  "description": "Core ship classes aligned with Section E design (no maintenance costs).",
+  "classes": [
+    {
+      "id": "S1",
+      "name": "Light Runner",
+      "tier": 1,
+      "role": "agile_trader",
+      "cargo_capacity_vu": 120,
+      "speed_du_per_turn": 120.0,
+      "build_cost_ratio_c0": 0.8,
+      "maintenance_cost_per_turn": 0.0,
+      "start_unlocked": true,
+      "tags": [
+        "starter",
+        "fast",
+        "short_route"
+      ],
+      "metadata": {
+        "design_notes": "Ideal for seafood/electronics loops; encourages early multi-ship play."
+      }
+    },
+    {
+      "id": "S2",
+      "name": "Medium Freighter",
+      "tier": 1,
+      "role": "midline_workhorse",
+      "cargo_capacity_vu": 300,
+      "speed_du_per_turn": 90.0,
+      "build_cost_ratio_c0": 1.6,
+      "maintenance_cost_per_turn": 0.0,
+      "start_unlocked": true,
+      "tags": [
+        "midgame",
+        "balanced"
+      ],
+      "metadata": {
+        "design_notes": "Mainstay for grain/industrial contracts; bridges early and late fleets."
+      }
+    },
+    {
+      "id": "S3",
+      "name": "Heavy Hauler",
+      "tier": 1,
+      "role": "longhaul_tanker",
+      "cargo_capacity_vu": 700,
+      "speed_du_per_turn": 70.0,
+      "build_cost_ratio_c0": 3.0,
+      "maintenance_cost_per_turn": 0.0,
+      "start_unlocked": true,
+      "tags": [
+        "late_game",
+        "bulk",
+        "high_inertia"
+      ],
+      "metadata": {
+        "design_notes": "Anchors long-haul arbitrage; pairs with dock/warehouse upgrades."
+      }
+    }
+  ]
+}
+

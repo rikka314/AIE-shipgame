@@ -1,0 +1,83 @@
+{
+  "version": "0.1.0",
+  "updated_at": "2025-11-02",
+  "description": "System-wide caps and stability controls (Section K).",
+  "price_limits": {
+    "global_multiplier_min": 0.3,
+    "global_multiplier_max": 4.0,
+    "single_step_change_limit": 0.35,
+    "ema_emergency_alpha": 0.6,
+    "ema_default_alpha": {
+      "G1": 0.25,
+      "G2": 0.4,
+      "G3": 0.3,
+      "G4": 0.3,
+      "G5": 0.25,
+      "G6": 0.3,
+      "G7": 0.2,
+      "G8": 0.2
+    }
+  },
+  "supply_demand_limits": {
+    "demand_cap_multiplier": 10.0,
+    "supply_cap_multiplier": 10.0,
+    "max_cap_value": 999.0,
+    "injection_cap_multiplier": 2.0,
+    "injection_cap_fraction_of_demand": 0.25,
+    "beta_revert_supply": 0.2,
+    "beta_revert_demand": 0.1,
+    "beta_revert_supply_emergency": 0.5
+  },
+  "order_limits": {
+    "max_order_quantity_multiplier": 1.5,
+    "max_order_quantity_absolute": 300,
+    "max_orders_per_port": 30,
+    "max_orders_global": 120,
+    "permit_queue_per_port": 10
+  },
+  "capacity_limits": {
+    "warehouse_cap_max": 10000,
+    "workers_per_port_max": 50,
+    "workers_per_project_max": 8,
+    "build_parallel_base": 2,
+    "build_parallel_max": 6,
+    "research_slots_port_max": 4,
+    "research_slots_global_extra_max": 2,
+    "research_queue_max": 12,
+    "fleet_size_max": 20
+  },
+  "route_time_limits": {
+    "route_length_max_du": 2000,
+    "voyage_turn_limit": 30,
+    "lead_time_max": 12,
+    "permit_latency_max": 3,
+    "ship_speed_multiplier_cap": 1.5
+  },
+  "emergency_controls": {
+    "price_step_clamp_weight": 0.35,
+    "protective_injection_threshold_turns": 3,
+    "protective_price_ceiling_turns": 2,
+    "protective_injection_multiplier": 2.0,
+    "protective_injection_min_demand_multiplier": 1.0,
+    "forecast_error_recovery_multiplier": 1.1,
+    "forecast_volatility_reduction": 0.2,
+    "negative_inventory_reset": true
+  },
+  "transaction_limits": {
+    "max_transactions_per_turn": 10000,
+    "noise_sigma_cap": 0.15,
+    "seed_mode": "per_save_fixed"
+  },
+  "ui_rounding": {
+    "currency": 0.1,
+    "internal_precision": 3,
+    "ui_precision": 2,
+    "error_percent_precision": 1
+  },
+  "notes": [
+    "Single-step price change limit applies before smoothing; emergency alpha accelerates reversion.",
+    "Protective injection triggers when stock stays below floor or price caps out repeatedly.",
+    "Negative inventory is reset to floor with a log entry; no penalties applied."
+  ]
+}
+

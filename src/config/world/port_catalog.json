@@ -1,0 +1,119 @@
+{
+  "catalog_version": "1.0.0",
+  "updated_at": "2025-11-02",
+  "description": "Legacy five-port map retained with version metadata for future expansion.",
+  "ports": [
+    {
+      "port_id": "P-SZX",
+      "legacy_id": 1,
+      "names": {
+        "zh_cn": "深圳港",
+        "en": "Shenzhen Port"
+      },
+      "port_type": 1,
+      "country": "CN",
+      "position": {
+        "x": 230.0,
+        "y": 360.0
+      },
+      "status": "active",
+      "effective_from": "1.0.0",
+      "effective_to": null,
+      "tags": [
+        "starter_hub",
+        "legacy_v1"
+      ],
+      "notes": "Initial player home port in legacy build."
+    },
+    {
+      "port_id": "P-LON",
+      "legacy_id": 2,
+      "names": {
+        "zh_cn": "伦敦港",
+        "en": "London Port"
+      },
+      "port_type": 2,
+      "country": "GB",
+      "position": {
+        "x": 400.0,
+        "y": 150.0
+      },
+      "status": "active",
+      "effective_from": "1.0.0",
+      "effective_to": null,
+      "tags": [
+        "trade_hub",
+        "legacy_v1"
+      ],
+      "notes": "High-demand trade centre."
+    },
+    {
+      "port_id": "P-NYC",
+      "legacy_id": 3,
+      "names": {
+        "zh_cn": "纽约港",
+        "en": "New York Port"
+      },
+      "port_type": 2,
+      "country": "US",
+      "position": {
+        "x": 600.0,
+        "y": 200.0
+      },
+      "status": "active",
+      "effective_from": "1.0.0",
+      "effective_to": null,
+      "tags": [
+        "industrial",
+        "legacy_v1"
+      ],
+      "notes": "Industrial mega-port balancing mid-game supply."
+    },
+    {
+      "port_id": "P-TYO",
+      "legacy_id": 4,
+      "names": {
+        "zh_cn": "东京港",
+        "en": "Tokyo Port"
+      },
+      "port_type": 2,
+      "country": "JP",
+      "position": {
+        "x": 250.0,
+        "y": 400.0
+      },
+      "status": "active",
+      "effective_from": "1.0.0",
+      "effective_to": null,
+      "tags": [
+        "trade_hub",
+        "legacy_v1"
+      ],
+      "notes": "High turnover trade port; complements Shenzhen route."
+    },
+    {
+      "port_id": "P-DKR",
+      "legacy_id": 5,
+      "names": {
+        "zh_cn": "达喀尔暗港",
+        "en": "Dakar Shadow Port"
+      },
+      "port_type": 3,
+      "country": "SN",
+      "position": {
+        "x": 320.0,
+        "y": 120.0
+      },
+      "status": "active",
+      "effective_from": "1.0.0",
+      "effective_to": null,
+      "tags": [
+        "smuggling",
+        "legacy_v1"
+      ],
+      "notes": "Special smuggling node with unique trade rules."
+    }
+  ],
+  "change_log": []
+}
+

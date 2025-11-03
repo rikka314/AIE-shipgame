@@ -1,0 +1,48 @@
+{
+  "version": "0.1.0",
+  "updated_at": "2025-11-02",
+  "description": "Intel investigation noise, forecast cadence, and selection rules (Section I).",
+  "investigation": {
+    "distribution": "truncated_laplace",
+    "scale_ratio": 0.6,
+    "local_error_caps": [0.1, 0.075, 0.056, 0.042, 0.031, 0.023],
+    "foreign_error_caps": [0.5, 0.35, 0.245, 0.172, 0.12, 0.1],
+    "local_floor": 0.02,
+    "foreign_floor": 0.1,
+    "round_price_to": 0.1,
+    "max_queries_per_turn": 4,
+    "max_queries_per_port": 2,
+    "freshness_turns": 2
+  },
+  "forecast": {
+    "frequency_turns": 10,
+    "window_levels": {
+      "0": 6,
+      "2": 8,
+      "4": 10,
+      "5": 10
+    },
+    "entries_per_batch": 12,
+    "noise_model": "ema_projection",
+    "forecast_error_caps": [0.4, 0.3, 0.225, 0.169, 0.127, 0.12],
+    "error_floor": 0.12,
+    "display_round_price_to": 0.1,
+    "display_error_percent_digits": 1
+  },
+  "selection_rules": {
+    "min_entries_per_port": 2,
+    "reserved_categories": ["G6", "G7", "G8"],
+    "random_shuffle_weight": 0.05,
+    "score_weights": {
+      "volatility": 0.5,
+      "demand_baseline": 0.3,
+      "port_bias": 0.2
+    }
+  },
+  "notes": [
+    "Investigation noise caps align with research topics R-MARKET and R-FORECAST.",
+    "Forecast batches replace the full set every `frequency_turns`; old forecasts expire immediately.",
+    "Freshness indicator labels intel as new/Recent/old based on freshness_turns."
+  ]
+}
+

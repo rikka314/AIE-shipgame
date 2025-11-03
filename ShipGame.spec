@@ -1,11 +1,19 @@
 # -*- mode: python ; coding: utf-8 -*-
 
 
+from PyInstaller.utils.hooks import collect_data_files
+
+common_datas = [
+    ('assets', 'assets'),
+    ('saves', 'saves'),
+]
+
+
 a = Analysis(
     ['run.py'],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=common_datas,
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
