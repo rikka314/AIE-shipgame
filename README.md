@@ -74,6 +74,7 @@ shipgame/
 - 课程内讨论或在群内沟通需求与分工。
 - 在 GitHub Issues 中提交 Bug/功能请求，或领取现有任务。
 - 设计文档、长期规划请参阅 [PLANNING.md](./PLANNING.md)。
+- 项目目录与文件职责说明请阅读 [docs/project_file_guide.md](./docs/project_file_guide.md)。
 - 新版玩法架构说明详见 [docs/gameplay_design.md](./docs/gameplay_design.md)。
 
 ## 📦 数据库初始化与数据科学支持
