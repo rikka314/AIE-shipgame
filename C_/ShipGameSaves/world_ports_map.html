@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_2affcb86d4cedbb3468874877560ac67 {
+                    position: relative;
+                    width: 100.0%;
+                    height: 100.0%;
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>#map {
+                position:absolute;
+                top:0;
+                bottom:0;
+                right:0;
+                left:0;
+                }
+            </style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.1.0/leaflet.markercluster.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.1.0/MarkerCluster.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.1.0/MarkerCluster.Default.css"/>
+</head>
+<body>
+    
+    
+            <div class="folium-map" id="map_2affcb86d4cedbb3468874877560ac67" ></div>
+        
+</body>
+<script>
+    
+    
+            var map_2affcb86d4cedbb3468874877560ac67 = L.map(
+                "map_2affcb86d4cedbb3468874877560ac67",
+                {
+                    center: [20.0, 0.0],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 2,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+
+            
+
+        
+    
+            var tile_layer_dadfbe8a4fb90ee9ef5c42ace42bd628 = L.tileLayer(
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+  "minZoom": 0,
+  "maxZoom": 19,
+  "maxNativeZoom": 19,
+  "noWrap": false,
+  "attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_dadfbe8a4fb90ee9ef5c42ace42bd628.addTo(map_2affcb86d4cedbb3468874877560ac67);
+        
+    
+            var marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d = L.markerClusterGroup(
+                {
+}
+            );
+        
+    
+            var marker_700a0fb1d5393e1a601713643bf17c47 = L.marker(
+                [31.2304, 121.4737],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_875c6bed58d9137e87235eb23aaa2278 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_31940da475a6dac5b5e3029c51233203 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_6d8c6673539b2aaf68820beafe093907 = $(`<div id="html_6d8c6673539b2aaf68820beafe093907" style="width: 100.0%; height: 100.0%;"><b>上海港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_31940da475a6dac5b5e3029c51233203.setContent(html_6d8c6673539b2aaf68820beafe093907);
+            
+        
+
+        marker_700a0fb1d5393e1a601713643bf17c47.bindPopup(popup_31940da475a6dac5b5e3029c51233203)
+        ;
+
+        
+    
+    
+                marker_700a0fb1d5393e1a601713643bf17c47.setIcon(icon_875c6bed58d9137e87235eb23aaa2278);
+            
+    
+            var marker_477c991b62924347bc06dd9c1f2b4a37 = L.marker(
+                [35.6762, 139.6503],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_9b4fc4d36fe4bdd3341781a6266fb8a2 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_b9822d97af2aff96494374a7372cc9dc = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_4681013ac372dab25af81c37881b0505 = $(`<div id="html_4681013ac372dab25af81c37881b0505" style="width: 100.0%; height: 100.0%;"><b>东京港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_b9822d97af2aff96494374a7372cc9dc.setContent(html_4681013ac372dab25af81c37881b0505);
+            
+        
+
+        marker_477c991b62924347bc06dd9c1f2b4a37.bindPopup(popup_b9822d97af2aff96494374a7372cc9dc)
+        ;
+
+        
+    
+    
+                marker_477c991b62924347bc06dd9c1f2b4a37.setIcon(icon_9b4fc4d36fe4bdd3341781a6266fb8a2);
+            
+    
+            var marker_db820bbb91b6300c43cef22fbe062346 = L.marker(
+                [35.6762, 139.6503],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_5b38f1f29e7000ea21a349aa99f98c71 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_76230f0679f840468f4825d2380f8e05 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_c204104994106f46772c44515252b3ae = $(`<div id="html_c204104994106f46772c44515252b3ae" style="width: 100.0%; height: 100.0%;"><b>东京湾</b><br/>国家/备注：日本<br/>类型：2<br/>贸易旺盛</div>`)[0];
+                popup_76230f0679f840468f4825d2380f8e05.setContent(html_c204104994106f46772c44515252b3ae);
+            
+        
+
+        marker_db820bbb91b6300c43cef22fbe062346.bindPopup(popup_76230f0679f840468f4825d2380f8e05)
+        ;
+
+        
+    
+    
+                marker_db820bbb91b6300c43cef22fbe062346.setIcon(icon_5b38f1f29e7000ea21a349aa99f98c71);
+            
+    
+            var marker_a82726b1c9aca9b07b43cc5b753f03af = L.marker(
+                [37.4563, 126.7052],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_f7636aad2ae995b7f6cfcacb92847da9 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_4da8df246a8cb19bf46dbc3e25bae2a2 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_ce415791d8756a16312412d08edce34d = $(`<div id="html_ce415791d8756a16312412d08edce34d" style="width: 100.0%; height: 100.0%;"><b>仁川港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_4da8df246a8cb19bf46dbc3e25bae2a2.setContent(html_ce415791d8756a16312412d08edce34d);
+            
+        
+
+        marker_a82726b1c9aca9b07b43cc5b753f03af.bindPopup(popup_4da8df246a8cb19bf46dbc3e25bae2a2)
+        ;
+
+        
+    
+    
+                marker_a82726b1c9aca9b07b43cc5b753f03af.setIcon(icon_f7636aad2ae995b7f6cfcacb92847da9);
+            
+    
+            var marker_39c9418289538213538fcba30e54e5fb = L.marker(
+                [51.5074, -0.1278],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_58e238e43d4116dd249fb998cad6f0c5 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_2bab0c76e713fb14557ce46e46087eb3 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_612a71a0af8093e21cba70635c7c369b = $(`<div id="html_612a71a0af8093e21cba70635c7c369b" style="width: 100.0%; height: 100.0%;"><b>伦敦港</b><br/>国家/备注：英国<br/>类型：2<br/>贸易中心</div>`)[0];
+                popup_2bab0c76e713fb14557ce46e46087eb3.setContent(html_612a71a0af8093e21cba70635c7c369b);
+            
+        
+
+        marker_39c9418289538213538fcba30e54e5fb.bindPopup(popup_2bab0c76e713fb14557ce46e46087eb3)
+        ;
+
+        
+    
+    
+                marker_39c9418289538213538fcba30e54e5fb.setIcon(icon_58e238e43d4116dd249fb998cad6f0c5);
+            
+    
+            var marker_eb1d4c58c61c3cca1b9a2573194b027d = L.marker(
+                [-37.8136, 144.9631],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_9048fabde6fe573980f2153773172d77 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_94e3794570c3490b2120d9e1ec93d6de = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_89b0bf92e9a9ef2165cc4f37b08c293e = $(`<div id="html_89b0bf92e9a9ef2165cc4f37b08c293e" style="width: 100.0%; height: 100.0%;"><b>墨尔本港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_94e3794570c3490b2120d9e1ec93d6de.setContent(html_89b0bf92e9a9ef2165cc4f37b08c293e);
+            
+        
+
+        marker_eb1d4c58c61c3cca1b9a2573194b027d.bindPopup(popup_94e3794570c3490b2120d9e1ec93d6de)
+        ;
+
+        
+    
+    
+                marker_eb1d4c58c61c3cca1b9a2573194b027d.setIcon(icon_9048fabde6fe573980f2153773172d77);
+            
+    
+            var marker_7b69a39c0faa8796ea70da245584e90c = L.marker(
+                [37.8044, -122.2711],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_45ddf19872888e01713d29c68d1d4eea = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_29f8c15da67a61adfde2f6a97b3f039c = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_bd68d08a7dc5fb727642f17584b070ce = $(`<div id="html_bd68d08a7dc5fb727642f17584b070ce" style="width: 100.0%; height: 100.0%;"><b>奥克兰港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_29f8c15da67a61adfde2f6a97b3f039c.setContent(html_bd68d08a7dc5fb727642f17584b070ce);
+            
+        
+
+        marker_7b69a39c0faa8796ea70da245584e90c.bindPopup(popup_29f8c15da67a61adfde2f6a97b3f039c)
+        ;
+
+        
+    
+    
+                marker_7b69a39c0faa8796ea70da245584e90c.setIcon(icon_45ddf19872888e01713d29c68d1d4eea);
+            
+    
+            var marker_c40e88ab6ec0b8e836e869d3abcbb013 = L.marker(
+                [19.076, 72.8777],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_5785db21f5c56a801ba038bb994b394e = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_54b69e9c75ed19d94a9be3e34b295b40 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_8c5d951cb97f21b1b6364f73ff444dcb = $(`<div id="html_8c5d951cb97f21b1b6364f73ff444dcb" style="width: 100.0%; height: 100.0%;"><b>孟买港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_54b69e9c75ed19d94a9be3e34b295b40.setContent(html_8c5d951cb97f21b1b6364f73ff444dcb);
+            
+        
+
+        marker_c40e88ab6ec0b8e836e869d3abcbb013.bindPopup(popup_54b69e9c75ed19d94a9be3e34b295b40)
+        ;
+
+        
+    
+    
+                marker_c40e88ab6ec0b8e836e869d3abcbb013.setIcon(icon_5785db21f5c56a801ba038bb994b394e);
+            
+    
+            var marker_54d3aebfa114e9de0deb8a36792f2cf5 = L.marker(
+                [51.2194, 4.4025],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_a0bca38fb25748c55d2cd7bf5e5d5b59 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_eece6c0ed3efb9af4d9dc5fe86bf6964 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_66b17a5493861b1c9b5889bf07fbc22a = $(`<div id="html_66b17a5493861b1c9b5889bf07fbc22a" style="width: 100.0%; height: 100.0%;"><b>安特卫普港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_eece6c0ed3efb9af4d9dc5fe86bf6964.setContent(html_66b17a5493861b1c9b5889bf07fbc22a);
+            
+        
+
+        marker_54d3aebfa114e9de0deb8a36792f2cf5.bindPopup(popup_eece6c0ed3efb9af4d9dc5fe86bf6964)
+        ;
+
+        
+    
+    
+                marker_54d3aebfa114e9de0deb8a36792f2cf5.setIcon(icon_a0bca38fb25748c55d2cd7bf5e5d5b59);
+            
+    
+            var marker_10bcc5c11f6bc9e1e895090cd3750827 = L.marker(
+                [41.3874, 2.1686],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_9c4da1365b836d80b4fa3e315d8444b2 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_cb686dd7c4999e3d6da11c1d166b60fb = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_d582d3d6e88a027e70b1422ae44a068b = $(`<div id="html_d582d3d6e88a027e70b1422ae44a068b" style="width: 100.0%; height: 100.0%;"><b>巴塞罗那港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_cb686dd7c4999e3d6da11c1d166b60fb.setContent(html_d582d3d6e88a027e70b1422ae44a068b);
+            
+        
+
+        marker_10bcc5c11f6bc9e1e895090cd3750827.bindPopup(popup_cb686dd7c4999e3d6da11c1d166b60fb)
+        ;
+
+        
+    
+    
+                marker_10bcc5c11f6bc9e1e895090cd3750827.setIcon(icon_9c4da1365b836d80b4fa3e315d8444b2);
+            
+    
+            var marker_818647f2216ededd293a866fa8000ea4 = L.marker(
+                [-33.9249, 18.4241],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_3711f2b17ee56d63a4b7d4db3a9303a2 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_229c86deb43857548102058265c94636 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_ef77c93bc84a214167fe605cd22aa8b6 = $(`<div id="html_ef77c93bc84a214167fe605cd22aa8b6" style="width: 100.0%; height: 100.0%;"><b>开普敦港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_229c86deb43857548102058265c94636.setContent(html_ef77c93bc84a214167fe605cd22aa8b6);
+            
+        
+
+        marker_818647f2216ededd293a866fa8000ea4.bindPopup(popup_229c86deb43857548102058265c94636)
+        ;
+
+        
+    
+    
+                marker_818647f2216ededd293a866fa8000ea4.setIcon(icon_3711f2b17ee56d63a4b7d4db3a9303a2);
+            
+    
+            var marker_56574a554123332068a9d75370bee71a = L.marker(
+                [-33.8688, 151.2093],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_0bf28f140437b1f94c70b0139d6974cd = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_be4c192ba92b9d4ee72223073259449c = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_396e1058693bbdc7b312bc9328bd67f9 = $(`<div id="html_396e1058693bbdc7b312bc9328bd67f9" style="width: 100.0%; height: 100.0%;"><b>悉尼港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_be4c192ba92b9d4ee72223073259449c.setContent(html_396e1058693bbdc7b312bc9328bd67f9);
+            
+        
+
+        marker_56574a554123332068a9d75370bee71a.bindPopup(popup_be4c192ba92b9d4ee72223073259449c)
+        ;
+
+        
+    
+    
+                marker_56574a554123332068a9d75370bee71a.setIcon(icon_0bf28f140437b1f94c70b0139d6974cd);
+            
+    
+            var marker_5d232a126cf2eb07803a12c64d6d3176 = L.marker(
+                [1.3521, 103.8198],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_b70ccf59b55eaecaf0aa00531613b713 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_45ae9b5611a66b8f04cf1d3d7a6397a6 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_815c33f8094a8abd944eec1331f183c6 = $(`<div id="html_815c33f8094a8abd944eec1331f183c6" style="width: 100.0%; height: 100.0%;"><b>新加坡港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_45ae9b5611a66b8f04cf1d3d7a6397a6.setContent(html_815c33f8094a8abd944eec1331f183c6);
+            
+        
+
+        marker_5d232a126cf2eb07803a12c64d6d3176.bindPopup(popup_45ae9b5611a66b8f04cf1d3d7a6397a6)
+        ;
+
+        
+    
+    
+                marker_5d232a126cf2eb07803a12c64d6d3176.setIcon(icon_b70ccf59b55eaecaf0aa00531613b713);
+            
+    
+            var marker_8f9f3ab8295148d093b751a02dcd58de = L.marker(
+                [25.0657, 55.1713],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_6ef9cc93c87cb88331d56733761c4456 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_acd90af107850de19649b7e5210d369a = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_836256cc91552794ad18d7139735b2a1 = $(`<div id="html_836256cc91552794ad18d7139735b2a1" style="width: 100.0%; height: 100.0%;"><b>杰贝阿里港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_acd90af107850de19649b7e5210d369a.setContent(html_836256cc91552794ad18d7139735b2a1);
+            
+        
+
+        marker_8f9f3ab8295148d093b751a02dcd58de.bindPopup(popup_acd90af107850de19649b7e5210d369a)
+        ;
+
+        
+    
+    
+                marker_8f9f3ab8295148d093b751a02dcd58de.setIcon(icon_6ef9cc93c87cb88331d56733761c4456);
+            
+    
+            var marker_a5c64949bb525b038253db6e26b961fa = L.marker(
+                [53.5511, 9.9937],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_38ab13a8e95308cacdaecf4f73d60134 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_55e16c518fe9466d549b8557e27b7b9a = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_f22e91b24a31ca0429ca52c8e46488fa = $(`<div id="html_f22e91b24a31ca0429ca52c8e46488fa" style="width: 100.0%; height: 100.0%;"><b>汉堡港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_55e16c518fe9466d549b8557e27b7b9a.setContent(html_f22e91b24a31ca0429ca52c8e46488fa);
+            
+        
+
+        marker_a5c64949bb525b038253db6e26b961fa.bindPopup(popup_55e16c518fe9466d549b8557e27b7b9a)
+        ;
+
+        
+    
+    
+                marker_a5c64949bb525b038253db6e26b961fa.setIcon(icon_38ab13a8e95308cacdaecf4f73d60134);
+            
+    
+            var marker_b3e1cf85522b5b45330e68826aeb4130 = L.marker(
+                [33.7405, -118.2719],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_4d9ed37d189bfc817a00fe655921c32f = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_0d99e4fcc4b87c69052bf802ccc7f6d5 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_e64f00a9fd505df3c419ece7043d018e = $(`<div id="html_e64f00a9fd505df3c419ece7043d018e" style="width: 100.0%; height: 100.0%;"><b>洛杉矶港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_0d99e4fcc4b87c69052bf802ccc7f6d5.setContent(html_e64f00a9fd505df3c419ece7043d018e);
+            
+        
+
+        marker_b3e1cf85522b5b45330e68826aeb4130.bindPopup(popup_0d99e4fcc4b87c69052bf802ccc7f6d5)
+        ;
+
+        
+    
+    
+                marker_b3e1cf85522b5b45330e68826aeb4130.setIcon(icon_4d9ed37d189bfc817a00fe655921c32f);
+            
+    
+            var marker_866ee8bc749107524e037b699e57c9fe = L.marker(
+                [22.5431, 114.0579],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_d98592b4899fd48aab052d560531b357 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "red",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_61a0e010e34f40389a7a51001534d730 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_36e87f73f0171377af742811e34bd954 = $(`<div id="html_36e87f73f0171377af742811e34bd954" style="width: 100.0%; height: 100.0%;"><b>深圳港</b><br/>国家/备注：中国<br/>类型：1<br/>初始位置</div>`)[0];
+                popup_61a0e010e34f40389a7a51001534d730.setContent(html_36e87f73f0171377af742811e34bd954);
+            
+        
+
+        marker_866ee8bc749107524e037b699e57c9fe.bindPopup(popup_61a0e010e34f40389a7a51001534d730)
+        ;
+
+        
+    
+    
+                marker_866ee8bc749107524e037b699e57c9fe.setIcon(icon_d98592b4899fd48aab052d560531b357);
+            
+    
+            var marker_37fe06a4d26a55c930cfb55ed7d7513c = L.marker(
+                [49.2827, -123.1207],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_32eecf74b62199675ba405e8f723cb73 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_39f1c83d0efaed525eb2128a1ec79c6f = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_365eb2fba742a7e9e287f3bde9583514 = $(`<div id="html_365eb2fba742a7e9e287f3bde9583514" style="width: 100.0%; height: 100.0%;"><b>温哥华港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_39f1c83d0efaed525eb2128a1ec79c6f.setContent(html_365eb2fba742a7e9e287f3bde9583514);
+            
+        
+
+        marker_37fe06a4d26a55c930cfb55ed7d7513c.bindPopup(popup_39f1c83d0efaed525eb2128a1ec79c6f)
+        ;
+
+        
+    
+    
+                marker_37fe06a4d26a55c930cfb55ed7d7513c.setIcon(icon_32eecf74b62199675ba405e8f723cb73);
+            
+    
+            var marker_5d69dc321581b5d65c981eb7d69af2b8 = L.marker(
+                [40.7128, -74.006],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_6e572a3868ab7a5648c14c5144416ef6 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_bfcc05276424ff1d40c6f1cf32817fba = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_c21e642043a35cc05ca6a877b655738f = $(`<div id="html_c21e642043a35cc05ca6a877b655738f" style="width: 100.0%; height: 100.0%;"><b>纽约港</b><br/>国家/备注：美国<br/>类型：2<br/>工业巨港</div>`)[0];
+                popup_bfcc05276424ff1d40c6f1cf32817fba.setContent(html_c21e642043a35cc05ca6a877b655738f);
+            
+        
+
+        marker_5d69dc321581b5d65c981eb7d69af2b8.bindPopup(popup_bfcc05276424ff1d40c6f1cf32817fba)
+        ;
+
+        
+    
+    
+                marker_5d69dc321581b5d65c981eb7d69af2b8.setIcon(icon_6e572a3868ab7a5648c14c5144416ef6);
+            
+    
+            var marker_0ca11d909db3e8d9d41b555890e22907 = L.marker(
+                [47.6062, -122.3321],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_448b662db7ec9748f1ae41c5b9048cd6 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_fb39439b43df72c97b11b469a8e9f62a = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_53f4a75d6a1771eb4daaef6735fa9286 = $(`<div id="html_53f4a75d6a1771eb4daaef6735fa9286" style="width: 100.0%; height: 100.0%;"><b>西雅图港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_fb39439b43df72c97b11b469a8e9f62a.setContent(html_53f4a75d6a1771eb4daaef6735fa9286);
+            
+        
+
+        marker_0ca11d909db3e8d9d41b555890e22907.bindPopup(popup_fb39439b43df72c97b11b469a8e9f62a)
+        ;
+
+        
+    
+    
+                marker_0ca11d909db3e8d9d41b555890e22907.setIcon(icon_448b662db7ec9748f1ae41c5b9048cd6);
+            
+    
+            var marker_e4fc5eb33257ced72b44b98116ae6581 = L.marker(
+                [14.7167, -17.4677],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_e07079180c7b08de9a6e35667053b2f0 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "purple",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_c879e00d15805be80844260a834577fa = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_e832a6b637e385b4b53c3945c3d4bac2 = $(`<div id="html_e832a6b637e385b4b53c3945c3d4bac2" style="width: 100.0%; height: 100.0%;"><b>达喀尔暗港</b><br/>国家/备注：塞内加尔<br/>类型：3<br/>走私据点</div>`)[0];
+                popup_c879e00d15805be80844260a834577fa.setContent(html_e832a6b637e385b4b53c3945c3d4bac2);
+            
+        
+
+        marker_e4fc5eb33257ced72b44b98116ae6581.bindPopup(popup_c879e00d15805be80844260a834577fa)
+        ;
+
+        
+    
+    
+                marker_e4fc5eb33257ced72b44b98116ae6581.setIcon(icon_e07079180c7b08de9a6e35667053b2f0);
+            
+    
+            var marker_80d19cc0070ae29e858a8c3f97db22a0 = L.marker(
+                [-22.9068, -43.1729],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_21db7df5175c18b3861f1258b157f20b = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_f7865ac1b6dbfd58d211f0b3500735d5 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_e16f1fc8f9250e4024d9f250281497ae = $(`<div id="html_e16f1fc8f9250e4024d9f250281497ae" style="width: 100.0%; height: 100.0%;"><b>里约热内卢港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_f7865ac1b6dbfd58d211f0b3500735d5.setContent(html_e16f1fc8f9250e4024d9f250281497ae);
+            
+        
+
+        marker_80d19cc0070ae29e858a8c3f97db22a0.bindPopup(popup_f7865ac1b6dbfd58d211f0b3500735d5)
+        ;
+
+        
+    
+    
+                marker_80d19cc0070ae29e858a8c3f97db22a0.setIcon(icon_21db7df5175c18b3861f1258b157f20b);
+            
+    
+            var marker_5ab6ffa0a239c1f1936092c65a621fcb = L.marker(
+                [13.0827, 80.2707],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_1b7bac2e60c961b674cd3563714c78c1 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_bcd7ff235be9c116a8350c26d1249c10 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_f6b66e73709b5935cdf417ec31721800 = $(`<div id="html_f6b66e73709b5935cdf417ec31721800" style="width: 100.0%; height: 100.0%;"><b>金奈港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_bcd7ff235be9c116a8350c26d1249c10.setContent(html_f6b66e73709b5935cdf417ec31721800);
+            
+        
+
+        marker_5ab6ffa0a239c1f1936092c65a621fcb.bindPopup(popup_bcd7ff235be9c116a8350c26d1249c10)
+        ;
+
+        
+    
+    
+                marker_5ab6ffa0a239c1f1936092c65a621fcb.setIcon(icon_1b7bac2e60c961b674cd3563714c78c1);
+            
+    
+            var marker_78bd6abb9a2140f7eeac245f42b9c9ce = L.marker(
+                [35.1796, 129.0756],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_581903f0cebf42f6859500c8268b715c = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_54418d88e40b8202aa0e3f4eaf288835 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_0c5f6c0fe346e6f5e3e55e881a165936 = $(`<div id="html_0c5f6c0fe346e6f5e3e55e881a165936" style="width: 100.0%; height: 100.0%;"><b>釜山港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_54418d88e40b8202aa0e3f4eaf288835.setContent(html_0c5f6c0fe346e6f5e3e55e881a165936);
+            
+        
+
+        marker_78bd6abb9a2140f7eeac245f42b9c9ce.bindPopup(popup_54418d88e40b8202aa0e3f4eaf288835)
+        ;
+
+        
+    
+    
+                marker_78bd6abb9a2140f7eeac245f42b9c9ce.setIcon(icon_581903f0cebf42f6859500c8268b715c);
+            
+    
+            var marker_824141cf7585a1754e552cf0043b6646 = L.marker(
+                [33.7701, -118.1937],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_ef4cdc7f1a839a33a4e1023138942975 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_2cac493461327487871d0b96d07a5474 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_dfb6b3af9583c620079719a00fd4a6f0 = $(`<div id="html_dfb6b3af9583c620079719a00fd4a6f0" style="width: 100.0%; height: 100.0%;"><b>长滩港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_2cac493461327487871d0b96d07a5474.setContent(html_dfb6b3af9583c620079719a00fd4a6f0);
+            
+        
+
+        marker_824141cf7585a1754e552cf0043b6646.bindPopup(popup_2cac493461327487871d0b96d07a5474)
+        ;
+
+        
+    
+    
+                marker_824141cf7585a1754e552cf0043b6646.setIcon(icon_ef4cdc7f1a839a33a4e1023138942975);
+            
+    
+            var marker_9c272e62eaca1370f7943c296b7d7832 = L.marker(
+                [22.3193, 114.1694],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_c5ccafd70d1fe6a321ff3198a86b5437 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_55b8ed3fa6380e2c988626a5cdef18c3 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_85d0ec9c6eef9a177d5040691723c609 = $(`<div id="html_85d0ec9c6eef9a177d5040691723c609" style="width: 100.0%; height: 100.0%;"><b>香港港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_55b8ed3fa6380e2c988626a5cdef18c3.setContent(html_85d0ec9c6eef9a177d5040691723c609);
+            
+        
+
+        marker_9c272e62eaca1370f7943c296b7d7832.bindPopup(popup_55b8ed3fa6380e2c988626a5cdef18c3)
+        ;
+
+        
+    
+    
+                marker_9c272e62eaca1370f7943c296b7d7832.setIcon(icon_c5ccafd70d1fe6a321ff3198a86b5437);
+            
+    
+            var marker_e17133a08c77d80d3371a2d8ac8dae50 = L.marker(
+                [43.2965, 5.3698],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_eb554b16a5d5dbb4e49566b35d6cd1fb = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_5db29d3cb988d10f6aa681351be92cc4 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_c9935843581ddd1cef17a3ce83d339cb = $(`<div id="html_c9935843581ddd1cef17a3ce83d339cb" style="width: 100.0%; height: 100.0%;"><b>马赛港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_5db29d3cb988d10f6aa681351be92cc4.setContent(html_c9935843581ddd1cef17a3ce83d339cb);
+            
+        
+
+        marker_e17133a08c77d80d3371a2d8ac8dae50.bindPopup(popup_5db29d3cb988d10f6aa681351be92cc4)
+        ;
+
+        
+    
+    
+                marker_e17133a08c77d80d3371a2d8ac8dae50.setIcon(icon_eb554b16a5d5dbb4e49566b35d6cd1fb);
+            
+    
+            var marker_303b59f0b93732eb82d4036ee4ade8d5 = L.marker(
+                [51.9244, 4.4777],
+                {
+}
+            ).addTo(marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d);
+        
+    
+            var icon_de4006141b97d43d63645fcff7c84f98 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "orange",
+  "iconColor": "white",
+  "icon": "anchor",
+  "prefix": "fa",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+        var popup_2dc87389f5c1a48e5d528f48631f51e0 = L.popup({
+  "maxWidth": 280,
+});
+
+        
+            
+                var html_06f680fec280e040e64e836ef71e64e2 = $(`<div id="html_06f680fec280e040e64e836ef71e64e2" style="width: 100.0%; height: 100.0%;"><b>鹿特丹港</b><br/>国家/备注：未设定<br/>类型：2<br/>通过坐标文件新增的港口。</div>`)[0];
+                popup_2dc87389f5c1a48e5d528f48631f51e0.setContent(html_06f680fec280e040e64e836ef71e64e2);
+            
+        
+
+        marker_303b59f0b93732eb82d4036ee4ade8d5.bindPopup(popup_2dc87389f5c1a48e5d528f48631f51e0)
+        ;
+
+        
+    
+    
+                marker_303b59f0b93732eb82d4036ee4ade8d5.setIcon(icon_de4006141b97d43d63645fcff7c84f98);
+            
+    
+            marker_cluster_91bdc3ec631d3f38b3cc74e415cddd2d.addTo(map_2affcb86d4cedbb3468874877560ac67);
+        
+</script>
+</html>

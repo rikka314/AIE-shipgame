@@ -61,7 +61,17 @@ shipgame/
     │   ├── engine.py
     │   └── models.py
     ├── ui/               # Tkinter Demo
-    │   └── app.py
+    │   ├── app.py           # UI主程序入口
+    │   ├── components/      # 可重用UI组件
+    │   │   ├── status_bar.py   # 状态栏组件
+    │   │   ├── sidebar.py      # 侧边栏导航组件
+    │   │   ├── map_panel.py    # 地图显示面板
+    │   │   └── content_area.py # 主内容区域组件
+    │   ├── views/          # 功能视图模块
+    │   │   ├── fleet_manager.py # 船队管理视图
+    │   │   └── route_planner.py # 航线规划视图
+    │   └── windows/        # 窗口管理
+    │       └── main_window.py   # 主窗口实现
     └── main.py           # Tk 应用入口
 ```
 

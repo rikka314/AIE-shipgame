@@ -1,0 +1,15 @@
+{
+  "save_name": "123",
+  "hero": "黄建华",
+  "player_data": {
+    "gold": 500,
+    "diamond": 50,
+    "rank": "水手",
+    "stars": 0,
+    "round": 1
+  },
+  "ship_cargo": [],
+  "current_port": "纽约港",
+  "created_at": "2025-11-03 17:22:37",
+  "updated_at": "2025-11-03 17:22:40"
+}
