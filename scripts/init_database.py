@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """初始化 ShipGame 数据库，填充基础静态数据。
 
 Usage:
@@ -19,7 +19,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.config.constants import CARGO_CONFIG, DATABASE_PATH, PORT_CONFIG
+from src.config.constants import CARGO_CONFIG, DATABASE_CONFIG, PORT_CONFIG
 from src.database import DatabaseManager
 
 DEFAULT_PORT_BASELINES: Dict[int, Dict[str, int]] = {
@@ -76,6 +76,33 @@ RESEARCH_EFFECT_BLUEPRINTS: Dict[str, Tuple[str, float]] = {
     "行情调查": ("intel_accuracy_bonus", 0.05),
     "需求预测": ("forecast_accuracy_bonus", 0.04),
 }
+
+TABLES_IN_DEPENDENCY_ORDER: Tuple[str, ...] = (
+    "financial_transactions",
+    "player_state",
+    "research_effects",
+    "research_queue",
+    "research_topics",
+    "intel_reports",
+    "ship_cargo",
+    "voyages",
+    "market_state",
+    "warehouse_inventory",
+    "order_events",
+    "orders",
+    "companies",
+    "goods",
+    "worker_assignments",
+    "projects",
+    "workers",
+    "port_state",
+    "ships",
+    "ship_classes",
+    "actions",
+    "turns",
+    "ports",
+    "meta",
+)
 
 
 def seed_goods(db: DatabaseManager) -> None:
@@ -241,13 +268,28 @@ def _ensure_turns(db: DatabaseManager, count: int) -> List[int]:
 
 
 
-def initialize_database(reset: bool = False, market_snapshots: int = 3) -> Path:
-    """确保数据库已写入基础静态数据。"""
 
-    if reset and DATABASE_PATH.exists():
-        DATABASE_PATH.unlink()
+def _reset_database(db: DatabaseManager) -> None:
+    with db.connect() as conn:
+        cursor = conn.execute("SET FOREIGN_KEY_CHECKS=0;")
+        if cursor is not None:
+            cursor.close()
+        for table in TABLES_IN_DEPENDENCY_ORDER:
+            cursor = conn.execute(f"TRUNCATE TABLE {table};")
+            if cursor is not None:
+                cursor.close()
+        cursor = conn.execute("SET FOREIGN_KEY_CHECKS=1;")
+        if cursor is not None:
+            cursor.close()
+
+def initialize_database(reset: bool = False, market_snapshots: int = 3) -> None:
+    """Ensure the database has baseline data."""
 
     db = DatabaseManager()
+    if reset:
+        _reset_database(db)
+        db.initialize_schema()
+
     seed_goods(db)
     seed_ports(db)
     seed_companies(db)
@@ -255,27 +297,30 @@ def initialize_database(reset: bool = False, market_snapshots: int = 3) -> Path:
     seed_research_topics(db)
     if market_snapshots > 0:
         seed_market_baseline(db, market_snapshots)
-    return DATABASE_PATH
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="初始化 ShipGame 数据库")
-    parser.add_argument("--reset", action="store_true", help="删除既有数据库后重新创建")
+    parser = argparse.ArgumentParser(description="Initialize ShipGame database")
+    parser.add_argument("--reset", action="store_true", help="Clear existing data before seeding")
     parser.add_argument(
         "--market-snapshots",
         type=int,
         default=3,
-        help="初始化市场快照数量（默认：3）",
+        help="Number of market snapshots to seed (default: 3)",
     )
     return parser.parse_args()
-
 
 def main() -> None:
     args = parse_args()
 
     initialize_database(reset=args.reset, market_snapshots=args.market_snapshots)
-    print(f"数据库已初始化：{DATABASE_PATH}")
-
+    host = DATABASE_CONFIG.get("host")
+    database = DATABASE_CONFIG.get("database")
+    print(f"Database ready: mysql://{host}/{database}")
 
 if __name__ == "__main__":
     main()
+
+
+
+

@@ -1,4 +1,4 @@
-"""Database package exposing the SQLite-backed manager."""
+"""Database package exposing the MySQL-backed manager."""
 
 from .db import DatabaseManager, SCHEMA_VERSION, DEFAULT_EXPORT_FORMAT
 

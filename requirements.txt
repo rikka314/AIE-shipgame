@@ -1,1 +1,4 @@
-# No third-party dependencies are required.
+pymysql>=1.1.0
+folium==0.20.0
+pywebview>=4.0
+pywin32>=300; sys_platform == 'win32'

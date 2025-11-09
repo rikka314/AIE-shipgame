@@ -8,6 +8,7 @@ from .catalog import (
     load_default_port_catalog,
     load_port_economy_config,
 )
+from .geo import DEFAULT_PORT_LATLON, PORT_LATLON_PATH, load_port_latlon
 
 __all__ = [
     "PortCatalog",
@@ -16,4 +17,7 @@ __all__ = [
     "PortEconomyProfile",
     "load_default_port_catalog",
     "load_port_economy_config",
+    "DEFAULT_PORT_LATLON",
+    "PORT_LATLON_PATH",
+    "load_port_latlon",
 ]

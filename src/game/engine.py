@@ -772,10 +772,10 @@ class GameEngine:
                         price_gold, price_diamond, lead_time_turns, signed_turn_id,
                         delivery_due_turn, delivered_turn, shelf_life_turns, status, permission_status
                     ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(id) DO UPDATE SET
-                        status=excluded.status,
-                        permission_status=excluded.permission_status,
-                        delivery_due_turn=excluded.delivery_due_turn
+                    ON DUPLICATE KEY UPDATE
+                        status=VALUES(status),
+                        permission_status=VALUES(permission_status),
+                        delivery_due_turn=VALUES(delivery_due_turn)
                     """,
                     (
                         order.id,

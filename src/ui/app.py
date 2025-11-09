@@ -1,15 +1,19 @@
 # -*- coding: utf-8 -*-
+import ctypes
 import json
 import math
+import os
 import time
 import tkinter as tk
+import webbrowser
 from collections import defaultdict
 from pathlib import Path
 from tkinter import messagebox, ttk
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
-from src.config.constants import DEFAULT_SAVE_NAME, HERO_SELECTIONS, SHIP_CARGO_LIMIT
+from src.config.constants import DEFAULT_SAVE_NAME, HERO_SELECTIONS, PORT_CONFIG, SAVE_DIR, SHIP_CARGO_LIMIT
 from src.config.parameters import load_default_global_parameters
+from src.config.world import DEFAULT_PORT_LATLON, PORT_LATLON_PATH, load_port_latlon
 from src.models.cargo import Cargo
 from src.models.port import Port
 from src.services.generators import create_player_state, create_ports, create_ship
@@ -21,6 +25,9 @@ from src.services.persistence import (
     save_game_state,
 )
 from src.ui.map_canvas import MapCanvas
+from src.ui.interactive_map import InteractiveMap
+
+# Defer WebView2 COM initialization until needed to avoid nested mainloop issues.
 
 
 class GameGUI:
@@ -47,6 +54,10 @@ class GameGUI:
         self.param_store = load_default_global_parameters()
         self.current_save_data: Dict[str, Any] = {}
 
+        self.port_latlon_file = PORT_LATLON_PATH
+        self.port_latlon = load_port_latlon(self.port_latlon_file) or DEFAULT_PORT_LATLON.copy()
+        self._world_map_autoloaded = False
+
         self.ports = create_ports()
         self.ship = create_ship(self.ports[0])
         self.selected_start_port: Port | None = self.ship.current_port
@@ -57,7 +68,7 @@ class GameGUI:
 
         self.ship_route: Dict[str, Any] = {"status": "idle"}
 
-        self.map_widget: MapCanvas | None = None
+        self.map_widget: InteractiveMap | None = None  # 使用交互式地图
         self.status_message: str = ""
         self.status_level: str = "info"
         self.trade_status_var: tk.StringVar | None = None
@@ -72,6 +83,9 @@ class GameGUI:
         self.status_summary_label: tk.Label | None = None
         self.status_feedback_label: tk.Label | None = None
         self.end_turn_button: tk.Button | None = None
+        self._world_map_window: tk.Toplevel | None = None
+        self._world_map_panel_visible: bool = False  # 底部世界地图面板是否可见
+        self._world_map_panel: tk.Frame | None = None  # 底部世界地图面板
         self.turn_summary_window: tk.Toplevel | None = None
         self.last_turn_summary: dict[str, Any] | None = None
         self.route_planner_prefill: Optional[str] = None
@@ -205,18 +219,12 @@ class GameGUI:
         body_frame = tk.Frame(self.main_container, bg="#0f172a")
         body_frame.pack(fill=tk.BOTH, expand=True, padx=24, pady=(0, 24))
 
-        map_frame = tk.Frame(body_frame, bg="#020d1b")
-        map_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 12))
-        map_frame.pack_propagate(False)
-        self.map_widget = MapCanvas(
-            map_frame,
-            width=760,
-            height=520,
-            on_port_click=self.open_port_card,
-            on_ship_click=self.open_ship_card,
-        )
-        self.map_widget.pack(fill=tk.BOTH, expand=True)
-        self.refresh_map_view()
+        # 主显示区域（用于切换显示不同内容）
+        self.main_display_area = tk.Frame(body_frame, bg="#020d1b")
+        self.main_display_area.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 12))
+        
+        # 创建欢迎界面（默认显示）
+        self._build_welcome_screen()
 
         sidebar = tk.Frame(body_frame, bg="#13294b", width=220, padx=16, pady=16)
         sidebar.pack(side=tk.RIGHT, fill=tk.Y)
@@ -229,6 +237,12 @@ class GameGUI:
             bg="#13294b",
         ).pack(anchor="w")
         self._build_sidebar_buttons(sidebar)
+
+        # 不再添加底部面板，改为主区域切换
+        # self._build_world_map_panel()
+
+        if not self._world_map_autoloaded:
+            self.root.after(350, self._auto_show_world_map_popup)
 
     def _build_top_info_bar(self, container: tk.Frame) -> None:
         header_frame = tk.Frame(container, bg=container["bg"], pady=4)
@@ -243,6 +257,9 @@ class GameGUI:
         )
         self.status_summary_label.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
+        # 顶部的世界地图按钮已移至侧边栏，这里不再需要
+        # world_map_button = tk.Button(...)
+
         self.end_turn_button = tk.Button(
             header_frame,
             text="结束回合",
@@ -255,6 +272,7 @@ class GameGUI:
             activeforeground="#0f172a",
             relief=tk.FLAT,
         )
+        # world_map_button 已移至侧边栏
         self.end_turn_button.pack(side=tk.RIGHT, padx=(12, 0))
 
         message_frame = tk.Frame(container, bg=container["bg"], pady=2)
@@ -566,6 +584,7 @@ class GameGUI:
             ).pack(anchor="w", pady=(2, 0))
     def _build_sidebar_buttons(self, parent: tk.Frame) -> None:
         buttons = [
+            ("🗺️ 地图 Map", self.show_world_map_in_main_area),  # 新增地图按钮
             ("舰队 Fleet", self.open_fleet_manager),
             ("航线 Route", self.open_route_planner_placeholder),
             ("装卸 Cargo", self.open_cargo_ops_placeholder),
@@ -577,19 +596,22 @@ class GameGUI:
             ("系统 System", self.open_system_menu_placeholder),
         ]
         for index, (label, handler) in enumerate(buttons):
+            # 地图按钮使用特殊颜色
+            is_map = "地图" in label
             tk.Button(
                 parent,
                 text=label,
-                font=("SimHei", 12),
+                font=("SimHei", 12, "bold" if is_map else "normal"),
                 width=16,
                 pady=8,
                 command=handler,
-                bg="#334155",
-                fg="#e2e8f0",
-                activebackground="#38bdf8",
+                bg="#38bdf8" if is_map else "#334155",
+                fg="#0f172a" if is_map else "#e2e8f0",
+                activebackground="#0ea5e9" if is_map else "#38bdf8",
                 activeforeground="#0f172a",
                 relief=tk.FLAT,
                 bd=0,
+                cursor="hand2"
             ).pack(fill=tk.X, pady=(16 if index == 0 else 12, 0))
 
     def _open_placeholder_window(self, title: str) -> None:
@@ -621,31 +643,77 @@ class GameGUI:
         ).pack(pady=(0, 24))
 
     def open_fleet_manager(self) -> None:
-        self._show_fleet_manager_window()
+        self._show_in_main_area("舰队管理", self._render_fleet_manager)
 
     def open_route_planner_placeholder(self) -> None:
-        self._show_route_planner_window()
+        context = self._prepare_route_planner_context()
+        if not context:
+            return
+        current_port, available_ports, default_destination = context
+
+        def builder(container: tk.Frame) -> None:
+            self._render_route_planner(
+                container,
+                current_port=current_port,
+                available_ports=available_ports,
+                default_destination=default_destination,
+            )
+        self._show_in_main_area("航线规划", builder)
 
     def open_cargo_ops_placeholder(self) -> None:
-        self._show_cargo_operations_window()
+        context = self._prepare_cargo_operations_context()
+        if not context:
+            return
+        current_port, storage = context
+
+        def builder(container: tk.Frame) -> None:
+            self._render_cargo_operations(
+                container,
+                current_port=current_port,
+                storage=storage,
+            )
+        self._show_in_main_area("装卸与转运", builder)
 
     def open_trade_center_placeholder(self) -> None:
-        self._show_trade_center_window()
+        context = self._prepare_trade_center_context()
+        if not context:
+            return
+
+        def builder(container: tk.Frame) -> None:
+            self._render_trade_center(
+                container,
+                goods_ids=context["goods_ids"],
+                default_port=context["default_port"],
+                port_options=context["port_options"],
+            )
+        self._show_in_main_area("贸易中心", builder)
 
     def open_market_overview_placeholder(self) -> None:
-        self._show_market_overview_window()
+        context = self._prepare_market_overview_context()
+        if not context:
+            return
+
+        def builder(container: tk.Frame) -> None:
+            self._render_market_overview(
+                container,
+                goods_ids=context["goods_ids"],
+                goods_names=context["goods_names"],
+            )
+        self._show_in_main_area("行情总览", builder)
 
     def open_research_lab_placeholder(self) -> None:
-        self._show_research_lab_window()
+        if not self._prepare_research_lab_context():
+            return
+        self._show_in_main_area("研究所", lambda container: self._render_research_lab(container))
 
     def open_build_workshop_placeholder(self) -> None:
-        self._show_build_workshop_window()
+        self._show_in_main_area("建设工坊", self._render_build_workshop)
 
     def open_ports_directory_placeholder(self) -> None:
-        self._show_ports_directory_window()
+        self._show_in_main_area("港口总览", self._render_ports_directory)
 
     def open_system_menu_placeholder(self) -> None:
-        self._show_system_menu_window()
+        self._show_in_main_area("系统菜单", self._render_system_menu)
 
     # 地图与实体呈-----------------------------------------------------------
     def _show_fleet_manager_window(self) -> None:
@@ -654,7 +722,12 @@ class GameGUI:
         win.geometry("560x460")
         win.configure(bg="#0f172a")
 
-        header = tk.Frame(win, bg="#0f172a", pady=16)
+        self._render_fleet_manager(win)
+
+    def _render_fleet_manager(self, container: tk.Widget) -> None:
+        container.configure(bg="#0f172a")
+
+        header = tk.Frame(container, bg="#0f172a", pady=16)
         header.pack(fill=tk.X)
         tk.Label(
             header,
@@ -678,7 +751,7 @@ class GameGUI:
             bg="#0f172a",
         ).pack(anchor="w", padx=20, pady=(2, 0))
 
-        content = tk.Frame(win, bg="#0f172a", padx=20, pady=12)
+        content = tk.Frame(container, bg="#0f172a", padx=20, pady=12)
         content.pack(fill=tk.BOTH, expand=True)
 
         columns = ("name", "status", "location", "cargo", "route")
@@ -717,14 +790,14 @@ class GameGUI:
 
         populate()
 
-        footer = tk.Frame(win, bg="#0f172a", pady=12)
+        footer = tk.Frame(container, bg="#0f172a", pady=12)
         footer.pack(fill=tk.X)
         tk.Button(
             footer,
             text="规划航线",
             font=("SimHei", 12),
             width=12,
-            command=lambda: [win.lift(), self.open_route_planner_placeholder()],
+            command=self.open_route_planner_placeholder,
             bg="#38bdf8",
             fg="#0f172a",
             activebackground="#0ea5e9",
@@ -745,25 +818,56 @@ class GameGUI:
         ).pack(side=tk.RIGHT, padx=(0, 20))
 
     def _show_route_planner_window(self) -> None:
-        current_port = self.ship.current_port
-        if current_port is None:
-            messagebox.showwarning("无法规划航线", "当前舰队没有停靠港口，暂无法规划航线")
+        context = self._prepare_route_planner_context()
+        if not context:
             return
 
-        available_ports = [port for port in self.ports if port.name != current_port.name]
-        if not available_ports:
-            messagebox.showinfo("航线规划", "地图中没有可选的目的港口")
-            return
-
-        default_destination = self.route_planner_prefill if self.route_planner_prefill in {p.name for p in available_ports} else available_ports[0].name
-        self.route_planner_prefill = None
+        current_port, available_ports, default_destination = context
 
         win = tk.Toplevel(self.root)
         win.title("航线规划")
         win.geometry("480x360")
         win.configure(bg="#0f172a")
 
-        header = tk.Frame(win, bg="#0f172a", pady=16)
+        self._render_route_planner(
+            container=win,
+            current_port=current_port,
+            available_ports=available_ports,
+            default_destination=default_destination,
+            close_callback=win.destroy,
+        )
+
+    def _prepare_route_planner_context(self) -> Optional[tuple[Port, list[Port], str]]:
+        current_port = self.ship.current_port
+        if current_port is None:
+            messagebox.showwarning("无法规划航线", "当前舰队没有停靠港口，暂无法规划航线")
+            return None
+
+        available_ports = [port for port in self.ports if port.name != current_port.name]
+        if not available_ports:
+            messagebox.showinfo("航线规划", "地图中没有可选的目的港口")
+            return None
+
+        default_destination = (
+            self.route_planner_prefill
+            if self.route_planner_prefill in {p.name for p in available_ports}
+            else available_ports[0].name
+        )
+        self.route_planner_prefill = None
+        return current_port, available_ports, default_destination
+
+    def _render_route_planner(
+        self,
+        container: tk.Widget,
+        *,
+        current_port: Port,
+        available_ports: list[Port],
+        default_destination: str,
+        close_callback: Optional[Callable[[], None]] = None,
+    ) -> None:
+        container.configure(bg="#0f172a")
+
+        header = tk.Frame(container, bg="#0f172a", pady=16)
         header.pack(fill=tk.X)
         tk.Label(
             header,
@@ -772,7 +876,6 @@ class GameGUI:
             fg="#f8fafc",
             bg="#0f172a",
         ).pack(anchor="w", padx=20)
-
         if self.ship_route.get("status") == "locked":
             tk.Label(
                 header,
@@ -782,7 +885,7 @@ class GameGUI:
                 bg="#0f172a",
             ).pack(anchor="w", padx=20, pady=(6, 0))
 
-        form = tk.Frame(win, bg="#0f172a", padx=20, pady=12)
+        form = tk.Frame(container, bg="#0f172a", padx=20, pady=12)
         form.pack(fill=tk.BOTH, expand=True)
 
         tk.Label(form, text="选择目的港：", font=("SimHei", 12), fg="#e2e8f0", bg="#0f172a").grid(row=0, column=0, sticky="w")
@@ -797,10 +900,11 @@ class GameGUI:
         form.grid_columnconfigure(1, weight=1)
 
         info_var = tk.StringVar(value="请选择目的港口")
-        info_label = tk.Label(form, textvariable=info_var, font=("SimHei", 11), fg="#94a3b8", bg="#0f172a")
-        info_label.grid(row=1, column=0, columnspan=2, pady=(10, 0), sticky="w")
+        tk.Label(form, textvariable=info_var, font=("SimHei", 11), fg="#94a3b8", bg="#0f172a").grid(
+            row=1, column=0, columnspan=2, pady=(10, 0), sticky="w"
+        )
 
-        action_frame = tk.Frame(win, bg="#0f172a", pady=12)
+        action_frame = tk.Frame(container, bg="#0f172a", pady=12)
         action_frame.pack(fill=tk.X)
 
         confirm_btn = tk.Button(
@@ -815,6 +919,13 @@ class GameGUI:
             relief=tk.FLAT,
         )
         confirm_btn.pack(side=tk.LEFT, padx=(20, 0))
+        confirm_btn.configure(state=tk.DISABLED)
+
+        def close_view() -> None:
+            if close_callback:
+                close_callback()
+            else:
+                self._return_to_welcome()
 
         if self.ship_route.get("status") == "locked":
             tk.Button(
@@ -822,7 +933,7 @@ class GameGUI:
                 text="标记抵达",
                 font=("SimHei", 12),
                 width=12,
-                command=lambda: [self._complete_current_route(), win.destroy()],
+                command=lambda: [self._complete_current_route(), close_view()],
                 bg="#34d399",
                 fg="#062b1f",
                 activebackground="#059669",
@@ -863,8 +974,8 @@ class GameGUI:
                 "eta": eta,
             }
             self.set_status(f"航线已锁定：{current_port.name} {dest_port.name}，预{eta} 回合抵达", "info")
-            win.destroy()
             self.refresh_map_view()
+            close_view()
 
         confirm_btn.configure(command=confirm_route)
         if self.ship_route.get("status") == "locked":
@@ -906,6 +1017,695 @@ class GameGUI:
         self.map_widget.set_ports(port_markers)
         self.map_widget.set_ships(ship_markers)
         self.map_widget.set_tracked_ship(self.tracked_ship_id)
+
+    def _auto_show_world_map_popup(self) -> None:
+        if self._world_map_autoloaded:
+            return
+        self._world_map_autoloaded = True
+        self.show_world_map_popup()
+
+    def generate_world_map_html(self) -> Path:
+        """生成聚合标记的世界地图 HTML 文件并返回路径。"""
+        try:
+            import folium
+            from folium.plugins import MarkerCluster
+        except Exception as exc:
+            messagebox.showerror("错误", f"未安装或无法导入 Folium：{exc}\n请执行 pip install folium")
+            raise
+
+        self.port_latlon = load_port_latlon(self.port_latlon_file, ensure_file=True) or DEFAULT_PORT_LATLON.copy()
+        latlon_map = {**DEFAULT_PORT_LATLON, **self.port_latlon}
+
+        world_map = folium.Map(location=[20, 0], zoom_start=2, tiles="OpenStreetMap")
+        type_color = {1: "red", 2: "orange", 3: "purple"}
+        cluster = MarkerCluster().add_to(world_map)
+
+        known_ports = {str(cfg.get("name") or ""): cfg for cfg in PORT_CONFIG}
+
+        for name, latlon in sorted(latlon_map.items(), key=lambda item: item[0]):
+            if not latlon:
+                continue
+            lat, lon = latlon
+            meta = known_ports.get(name, {})
+            country = meta.get("country") or "未设定"
+            desc = meta.get("desc") or "通过坐标文件新增的港口。"
+            ptype = int(meta.get("type") or 2)
+            popup_html = (
+                f"<b>{name}</b><br/>"
+                f"国家/备注：{country}<br/>"
+                f"类型：{ptype}<br/>"
+                f"{desc}"
+            )
+            folium.Marker(
+                location=[lat, lon],
+                popup=folium.Popup(popup_html, max_width=280),
+                icon=folium.Icon(color=type_color.get(ptype, "blue"), icon="anchor", prefix="fa"),
+            ).add_to(cluster)
+
+        map_path = SAVE_DIR / "world_ports_map.html"
+        try:
+            world_map.save(str(map_path))
+        except Exception as exc:
+            messagebox.showerror("错误", f"无法生成世界地图：{exc}")
+            raise
+        return map_path
+
+    def _build_welcome_screen(self) -> None:
+        """构建欢迎界面（主显示区域的默认内容）"""
+        welcome_frame = tk.Frame(self.main_display_area, bg="#020d1b")
+        welcome_frame.pack(fill=tk.BOTH, expand=True)
+        
+        content = tk.Frame(welcome_frame, bg="#020d1b")
+        content.place(relx=0.5, rely=0.5, anchor="center")
+        
+        tk.Label(
+            content,
+            text="🚢 航海贸易游戏",
+            font=("SimHei", 24, "bold"),
+            fg="#38bdf8",
+            bg="#020d1b"
+        ).pack(pady=(0, 20))
+        
+        tk.Label(
+            content,
+            text="欢迎来到大航海时代！",
+            font=("SimHei", 14),
+            fg="#94a3b8",
+            bg="#020d1b"
+        ).pack(pady=10)
+        
+        info_frame = tk.Frame(content, bg="#1e293b", padx=30, pady=20)
+        info_frame.pack(pady=30)
+        
+        tk.Label(
+            info_frame,
+            text="💡 提示",
+            font=("SimHei", 12, "bold"),
+            fg="#f1f5f9",
+            bg="#1e293b"
+        ).pack(anchor="w", pady=(0, 10))
+        
+        tips = [
+            "• 点击右侧「🗺️ 地图」查看世界地图",
+            "• 使用侧边栏按钮管理舰队和贸易",
+            "• 点击顶部「结束回合」推进游戏进程"
+        ]
+        
+        for tip in tips:
+            tk.Label(
+                info_frame,
+                text=tip,
+                font=("SimHei", 11),
+                fg="#cbd5e1",
+                bg="#1e293b",
+                anchor="w"
+            ).pack(anchor="w", pady=3)
+        
+        stats_frame = tk.Frame(content, bg="#020d1b")
+        stats_frame.pack(pady=20)
+        
+        # 显示游戏统计
+        stats = [
+            ("📍", "港口", len(self.ports)),
+            ("🚢", "舰队", 1),
+            ("💰", "金币", self.player_data.get("gold", 500))
+        ]
+        
+        for icon, label, value in stats:
+            stat_box = tk.Frame(stats_frame, bg="#334155", padx=15, pady=10)
+            stat_box.pack(side=tk.LEFT, padx=10)
+            
+            tk.Label(
+                stat_box,
+                text=icon,
+                font=("SimHei", 16),
+                bg="#334155"
+            ).pack()
+            
+            tk.Label(
+                stat_box,
+                text=label,
+                font=("SimHei", 9),
+                fg="#94a3b8",
+                bg="#334155"
+            ).pack()
+            
+            tk.Label(
+                stat_box,
+                text=str(value),
+                font=("SimHei", 14, "bold"),
+                fg="#38bdf8",
+                bg="#334155"
+            ).pack()
+    
+    def show_world_map_in_main_area(self) -> None:
+        """在主显示区域显示世界地图（替换当前内容）"""
+        # 清空主显示区域
+        for widget in self.main_display_area.winfo_children():
+            widget.destroy()
+        
+        # 创建地图容器
+        map_container = tk.Frame(self.main_display_area, bg="#020d1b")
+        map_container.pack(fill=tk.BOTH, expand=True)
+        
+        # 顶部工具栏
+        toolbar = tk.Frame(map_container, bg="#1e293b", height=50)
+        toolbar.pack(fill=tk.X)
+        toolbar.pack_propagate(False)
+        
+        tk.Label(
+            toolbar,
+            text="🗺️ 世界地图",
+            font=("SimHei", 14, "bold"),
+            fg="#f1f5f9",
+            bg="#1e293b"
+        ).pack(side=tk.LEFT, padx=15, pady=10)
+        
+        # 按钮组
+        btn_frame = tk.Frame(toolbar, bg="#1e293b")
+        btn_frame.pack(side=tk.RIGHT, padx=15)
+        
+        tk.Button(
+            btn_frame,
+            text="🔄 刷新",
+            font=("SimHei", 9),
+            bg="#10b981",
+            fg="white",
+            activebackground="#059669",
+            relief=tk.FLAT,
+            padx=10,
+            pady=5,
+            cursor="hand2",
+            command=lambda: self.show_world_map_in_main_area()
+        ).pack(side=tk.LEFT, padx=3)
+        
+        tk.Button(
+            btn_frame,
+            text="🌐 浏览器",
+            font=("SimHei", 9),
+            bg="#3b82f6",
+            fg="white",
+            activebackground="#2563eb",
+            relief=tk.FLAT,
+            padx=10,
+            pady=5,
+            cursor="hand2",
+            command=self._open_world_map_in_browser
+        ).pack(side=tk.LEFT, padx=3)
+        
+        tk.Button(
+            btn_frame,
+            text="🏠 返回",
+            font=("SimHei", 9),
+            bg="#64748b",
+            fg="white",
+            activebackground="#475569",
+            relief=tk.FLAT,
+            padx=10,
+            pady=5,
+            cursor="hand2",
+            command=self._return_to_welcome
+        ).pack(side=tk.LEFT, padx=3)
+        
+        # 地图显示区域
+        map_display = tk.Frame(map_container, bg="#0f172a")
+        map_display.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        # 尝试启动地图查看器
+        try:
+            map_file = self.generate_world_map_html()
+            import subprocess
+            import sys
+            
+            viewer_script = Path(__file__).parent / "map_viewer.py"
+            if viewer_script.exists():
+                # 启动独立地图窗口
+                subprocess.Popen(
+                    [sys.executable, str(viewer_script), str(map_file)],
+                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+                )
+                
+                # 显示提示信息
+                info = tk.Frame(map_display, bg="#0f172a")
+                info.place(relx=0.5, rely=0.5, anchor="center")
+                
+                tk.Label(
+                    info,
+                    text="✓ 地图已在独立窗口中打开",
+                    font=("SimHei", 14, "bold"),
+                    fg="#10b981",
+                    bg="#0f172a"
+                ).pack(pady=(0, 15))
+                
+                tk.Label(
+                    info,
+                    text="如果没有看到地图窗口，请点击上方「🌐 浏览器」按钮",
+                    font=("SimHei", 11),
+                    fg="#94a3b8",
+                    bg="#0f172a"
+                ).pack(pady=5)
+                
+                # 显示地图预览信息
+                preview_frame = tk.Frame(info, bg="#1e293b", padx=30, pady=20)
+                preview_frame.pack(pady=30)
+                
+                tk.Label(
+                    preview_frame,
+                    text="📊 地图数据统计",
+                    font=("SimHei", 12, "bold"),
+                    fg="#f1f5f9",
+                    bg="#1e293b"
+                ).pack(pady=(0, 15))
+                
+                stats = [
+                    ("📍 港口数量", len(self.ports)),
+                    ("🚢 船只数量", 1 + len(getattr(self, 'ai_fleets', []))),
+                    ("🏠 自有港口", len(self.owned_port_names))
+                ]
+                
+                for label, value in stats:
+                    row = tk.Frame(preview_frame, bg="#1e293b")
+                    row.pack(fill=tk.X, pady=5)
+                    
+                    tk.Label(
+                        row,
+                        text=label,
+                        font=("SimHei", 10),
+                        fg="#94a3b8",
+                        bg="#1e293b"
+                    ).pack(side=tk.LEFT, padx=(0, 20))
+                    
+                    tk.Label(
+                        row,
+                        text=str(value),
+                        font=("SimHei", 11, "bold"),
+                        fg="#38bdf8",
+                        bg="#1e293b"
+                    ).pack(side=tk.RIGHT)
+            else:
+                raise FileNotFoundError("地图查看器不存在")
+                
+        except Exception as exc:
+            # 显示错误信息
+            error_info = tk.Label(
+                map_display,
+                text=f"⚠️ 地图加载失败\n\n{str(exc)}\n\n请点击「🌐 浏览器」在浏览器中查看",
+                font=("SimHei", 11),
+                fg="#f87171",
+                bg="#0f172a",
+                justify=tk.CENTER
+            )
+            error_info.place(relx=0.5, rely=0.5, anchor="center")
+    
+    def _return_to_welcome(self) -> None:
+        """返回欢迎界面"""
+        for widget in self.main_display_area.winfo_children():
+            widget.destroy()
+        self._build_welcome_screen()
+    
+    def _show_in_main_area(self, title: str, content_builder: Callable[[tk.Frame], None]) -> None:
+        """使用统一布局在主显示区域呈现任意内容"""
+        # 清空旧内容
+        for widget in self.main_display_area.winfo_children():
+            widget.destroy()
+
+        container = tk.Frame(self.main_display_area, bg="#020d1b")
+        container.pack(fill=tk.BOTH, expand=True)
+
+        # 顶部标题栏
+        toolbar = tk.Frame(container, bg="#1e293b", height=50)
+        toolbar.pack(fill=tk.X)
+        toolbar.pack_propagate(False)
+
+        tk.Label(
+            toolbar,
+            text=title,
+            font=("SimHei", 14, "bold"),
+            fg="#f1f5f9",
+            bg="#1e293b"
+        ).pack(side=tk.LEFT, padx=16)
+
+        tk.Button(
+            toolbar,
+            text="🏠 返回",
+            font=("SimHei", 10),
+            bg="#64748b",
+            fg="#eef2ff",
+            activebackground="#475569",
+            activeforeground="#eef2ff",
+            relief=tk.FLAT,
+            padx=12,
+            pady=4,
+            cursor="hand2",
+            command=self._return_to_welcome
+        ).pack(side=tk.RIGHT, padx=16)
+
+        content_area = tk.Frame(container, bg="#0f172a")
+        content_area.pack(fill=tk.BOTH, expand=True, padx=16, pady=16)
+
+        content_builder(content_area)
+
+    def _build_world_map_panel(self) -> None:
+        """构建底部可折叠的世界地图面板"""
+        # 创建容器
+        panel_container = tk.Frame(self.main_container, bg="#0f172a")
+        panel_container.pack(side=tk.BOTTOM, fill=tk.BOTH, padx=24, pady=(0, 24))
+        
+        # 标题栏（带折叠按钮）
+        header = tk.Frame(panel_container, bg="#1e293b", height=40)
+        header.pack(fill=tk.X)
+        header.pack_propagate(False)
+        
+        self._world_map_toggle_btn = tk.Button(
+            header,
+            text="▼ 世界地图（点击展开）",
+            font=("SimHei", 11, "bold"),
+            bg="#1e293b",
+            fg="#f1f5f9",
+            activebackground="#334155",
+            activeforeground="#f1f5f9",
+            relief=tk.FLAT,
+            cursor="hand2",
+            command=self.toggle_world_map_panel
+        )
+        self._world_map_toggle_btn.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        
+        # 右侧按钮
+        btn_frame = tk.Frame(header, bg="#1e293b")
+        btn_frame.pack(side=tk.RIGHT, padx=10)
+        
+        tk.Button(
+            btn_frame,
+            text="🌐 浏览器",
+            font=("SimHei", 9),
+            bg="#3b82f6",
+            fg="white",
+            activebackground="#2563eb",
+            activeforeground="white",
+            relief=tk.FLAT,
+            padx=8,
+            pady=4,
+            cursor="hand2",
+            command=self._open_world_map_in_browser
+        ).pack(side=tk.LEFT, padx=2)
+        
+        tk.Button(
+            btn_frame,
+            text="🗺️ 独立窗口",
+            font=("SimHei", 9),
+            bg="#10b981",
+            fg="white",
+            activebackground="#059669",
+            activeforeground="white",
+            relief=tk.FLAT,
+            padx=8,
+            pady=4,
+            cursor="hand2",
+            command=self._open_world_map_in_viewer
+        ).pack(side=tk.LEFT, padx=2)
+        
+        # 内容区域（初始隐藏）
+        self._world_map_panel = tk.Frame(panel_container, bg="#0f172a")
+        # 不立即 pack，等用户点击展开按钮
+        
+        # 提示信息
+        info_frame = tk.Frame(self._world_map_panel, bg="#0f172a")
+        info_frame.pack(expand=True, pady=50)
+        
+        tk.Label(
+            info_frame,
+            text="🗺️ 世界地图（Folium 交互式）",
+            font=("SimHei", 14, "bold"),
+            fg="#38bdf8",
+            bg="#0f172a"
+        ).pack(pady=10)
+        
+        tk.Label(
+            info_frame,
+            text="由于技术限制，交互式地图需要在独立窗口或浏览器中查看\n"
+                 "点击上方按钮打开完整的可交互世界地图",
+            font=("SimHei", 10),
+            fg="#94a3b8",
+            bg="#0f172a",
+            justify=tk.CENTER
+        ).pack(pady=10)
+        
+        stats_frame = tk.Frame(info_frame, bg="#1e293b", padx=20, pady=15)
+        stats_frame.pack(pady=20)
+        
+        tk.Label(
+            stats_frame,
+            text="📍 港口数量",
+            font=("SimHei", 10),
+            fg="#94a3b8",
+            bg="#1e293b"
+        ).grid(row=0, column=0, padx=20, pady=5)
+        
+        self._world_map_port_count = tk.Label(
+            stats_frame,
+            text="0",
+            font=("SimHei", 16, "bold"),
+            fg="#38bdf8",
+            bg="#1e293b"
+        )
+        self._world_map_port_count.grid(row=1, column=0, padx=20, pady=5)
+        
+        tk.Label(
+            stats_frame,
+            text="🚢 船只数量",
+            font=("SimHei", 10),
+            fg="#94a3b8",
+            bg="#1e293b"
+        ).grid(row=0, column=1, padx=20, pady=5)
+        
+        self._world_map_ship_count = tk.Label(
+            stats_frame,
+            text="0",
+            font=("SimHei", 16, "bold"),
+            fg="#10b981",
+            bg="#1e293b"
+        )
+        self._world_map_ship_count.grid(row=1, column=1, padx=20, pady=5)
+        
+        # 更新统计数据
+        self._update_world_map_stats()
+    
+    def toggle_world_map_panel(self) -> None:
+        """切换世界地图面板的显示/隐藏"""
+        if self._world_map_panel_visible:
+            # 隐藏面板
+            self._world_map_panel.pack_forget()
+            self._world_map_toggle_btn.config(text="▼ 世界地图（点击展开）")
+            self._world_map_panel_visible = False
+        else:
+            # 显示面板
+            self._world_map_panel.pack(fill=tk.BOTH, expand=True, pady=(5, 0))
+            self._world_map_toggle_btn.config(text="▲ 世界地图（点击收起）")
+            self._world_map_panel_visible = True
+            # 更新统计数据
+            self._update_world_map_stats()
+    
+    def _update_world_map_stats(self) -> None:
+        """更新世界地图统计信息"""
+        if hasattr(self, '_world_map_port_count'):
+            self._world_map_port_count.config(text=str(len(self.ports)))
+        if hasattr(self, '_world_map_ship_count'):
+            ship_count = 1  # 玩家船只
+            if hasattr(self, 'ai_fleets'):
+                ship_count += len(self.ai_fleets)
+            self._world_map_ship_count.config(text=str(ship_count))
+    
+    def _open_world_map_in_browser(self) -> None:
+        """在浏览器中打开世界地图"""
+        try:
+            map_file = self.generate_world_map_html()
+            webbrowser.open(map_file.as_uri())
+        except Exception as exc:
+            messagebox.showerror("错误", f"无法打开地图：{exc}")
+    
+    def _open_world_map_in_viewer(self) -> None:
+        """在独立查看器中打开世界地图"""
+        try:
+            map_file = self.generate_world_map_html()
+            import subprocess
+            import sys
+            viewer_script = Path(__file__).parent / "map_viewer.py"
+            if viewer_script.exists():
+                subprocess.Popen(
+                    [sys.executable, str(viewer_script), str(map_file)],
+                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+                )
+            else:
+                webbrowser.open(map_file.as_uri())
+        except Exception as exc:
+            messagebox.showerror("错误", f"无法打开地图：{exc}")
+
+    def show_world_map_popup(self) -> None:
+        """在主界面中嵌入世界地图（不是弹出窗口）"""
+        try:
+            map_file = self.generate_world_map_html()
+        except Exception:
+            return
+
+        # 如果已经有世界地图窗口，直接显示
+        if self._world_map_window and self._world_map_window.winfo_exists():
+            self._world_map_window.lift()
+            return
+
+        # 创建一个固定的 Toplevel 窗口
+        win = tk.Toplevel(self.root)
+        self._world_map_window = win
+        win.title("世界地图（可交互）")
+        
+        # 设置窗口位置和大小（固定在屏幕右侧）
+        screen_width = self.root.winfo_screenwidth()
+        screen_height = self.root.winfo_screenheight()
+        win_width = 900
+        win_height = 620
+        
+        # 计算位置：紧贴屏幕右侧
+        x_position = screen_width - win_width - 10
+        y_position = 50
+        
+        win.geometry(f"{win_width}x{win_height}+{x_position}+{y_position}")
+        win.minsize(720, 560)
+        
+        # 设置窗口置顶（可选）
+        win.attributes('-topmost', True)
+        win.after(100, lambda: win.attributes('-topmost', False))  # 1秒后取消置顶
+
+        def handle_close() -> None:
+            if self._world_map_window is win:
+                self._world_map_window = None
+            win.destroy()
+
+        win.protocol("WM_DELETE_WINDOW", handle_close)
+
+        top = tk.Frame(win, bg="#1e293b")
+        top.pack(fill=tk.X, padx=8, pady=6)
+        
+        tk.Label(
+            top,
+            text="📍 世界地图",
+            font=("SimHei", 12, "bold"),
+            fg="#f1f5f9",
+            bg="#1e293b"
+        ).pack(side=tk.LEFT, padx=5)
+        
+        tk.Label(
+            top,
+            text="可缩放、拖动查看各港口",
+            font=("SimHei", 9),
+            fg="#94a3b8",
+            bg="#1e293b"
+        ).pack(side=tk.LEFT, padx=5)
+
+        def open_in_browser() -> None:
+            webbrowser.open(map_file.as_uri())
+
+        def open_coords_file() -> None:
+            try:
+                cfg_path = Path(self.port_latlon_file)
+                load_port_latlon(cfg_path, ensure_file=True)
+                opener = getattr(os, "startfile", None)
+                if opener:
+                    opener(str(cfg_path))
+                else:
+                    webbrowser.open(cfg_path.as_uri())
+            except Exception as exc:
+                messagebox.showerror("错误", f"无法打开坐标文件：{exc}")
+
+        tk.Button(
+            top,
+            text="📂 坐标",
+            command=open_coords_file,
+            bg="#3b82f6",
+            fg="white",
+            relief=tk.FLAT,
+            padx=8,
+            pady=4
+        ).pack(side=tk.RIGHT, padx=3)
+        
+        tk.Button(
+            top,
+            text="🌐 浏览器",
+            command=open_in_browser,
+            bg="#10b981",
+            fg="white",
+            relief=tk.FLAT,
+            padx=8,
+            pady=4
+        ).pack(side=tk.RIGHT, padx=3)
+
+        body = tk.Frame(win, bg="#0f172a")
+        body.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
+        file_uri = map_file.as_uri()
+
+        # 使用独立进程打开 WebView2，避免 COM 线程冲突
+        try:
+            import subprocess
+            import sys
+            
+            # 创建独立的地图查看器进程
+            viewer_script = Path(__file__).parent / "map_viewer.py"
+            if viewer_script.exists():
+                # 启动独立进程
+                subprocess.Popen(
+                    [sys.executable, str(viewer_script), str(map_file)],
+                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+                )
+                
+                info_frame = tk.Frame(body, bg="#0f172a")
+                info_frame.pack(expand=True)
+                
+                tk.Label(
+                    info_frame,
+                    text="✓ 地图已在独立窗口中打开",
+                    font=("SimHei", 12, "bold"),
+                    fg="#10b981",
+                    bg="#0f172a"
+                ).pack(pady=(100, 10))
+                
+                tk.Label(
+                    info_frame,
+                    text="如果没有看到地图窗口\n请点击上方按钮在浏览器中查看",
+                    font=("SimHei", 10),
+                    fg="#94a3b8",
+                    bg="#0f172a",
+                    justify=tk.CENTER
+                ).pack(pady=10)
+                
+                # 关闭此提示窗口的按钮
+                tk.Button(
+                    info_frame,
+                    text="关闭此窗口",
+                    command=handle_close,
+                    bg="#64748b",
+                    fg="white",
+                    relief=tk.FLAT,
+                    padx=20,
+                    pady=8,
+                    font=("SimHei", 10)
+                ).pack(pady=20)
+            else:
+                raise FileNotFoundError("地图查看器脚本不存在")
+        except Exception as exc:
+            print(f"[WorldMap] 独立窗口启动失败: {exc}")
+            tk.Label(
+                body,
+                text=(
+                    "未能打开独立地图窗口。\n"
+                    "请使用右上角按钮在浏览器中查看。\n"
+                    f"错误详情：{exc}"
+                ),
+                font=("SimHei", 11),
+                fg="#a33",
+                justify=tk.LEFT,
+            ).pack(pady=20, padx=12)
+
+        bottom = tk.Frame(win)
+        bottom.pack(fill=tk.X, padx=8, pady=(0, 8))
+        tk.Button(bottom, text="关闭", command=handle_close).pack(side=tk.RIGHT)
 
     def _build_ship_markers(self) -> List[Dict[str, Any]]:
         markers: List[Dict[str, Any]] = []
@@ -2133,18 +2933,42 @@ class GameGUI:
         return payload
 
     def _show_cargo_operations_window(self) -> None:
-        current_port = self.ship.current_port
-        if current_port is None:
-            messagebox.showwarning("无法装卸", "当前舰队不在港口，无法进行装卸与转运操作")
+        context = self._prepare_cargo_operations_context()
+        if not context:
             return
-
-        storage = self._get_port_storage(current_port.name)
-        current_port.generate_available_cargo()
+        current_port, storage = context
 
         win = tk.Toplevel(self.root)
         win.title(f"{current_port.name} - 装卸与转")
         win.geometry("780x540")
         win.configure(bg="#0f172a")
+
+        self._render_cargo_operations(
+            container=win,
+            current_port=current_port,
+            storage=storage,
+            close_callback=win.destroy,
+        )
+
+    def _prepare_cargo_operations_context(self) -> Optional[tuple[Port, list[Cargo]]]:
+        current_port = self.ship.current_port
+        if current_port is None:
+            messagebox.showwarning("无法装卸", "当前舰队不在港口，无法进行装卸与转运操作")
+            return None
+
+        storage = self._get_port_storage(current_port.name)
+        current_port.generate_available_cargo()
+        return current_port, storage
+
+    def _render_cargo_operations(
+        self,
+        container: tk.Widget,
+        *,
+        current_port: Port,
+        storage: list[Cargo],
+        close_callback: Optional[Callable[[], None]] = None,
+    ) -> None:
+        container.configure(bg="#0f172a")
 
         funds_var = tk.StringVar()
 
@@ -2154,7 +2978,7 @@ class GameGUI:
             )
             self.update_status_header()
 
-        header = tk.Frame(win, bg="#0f172a", pady=14)
+        header = tk.Frame(container, bg="#0f172a", pady=14)
         header.pack(fill=tk.X)
         tk.Label(
             header,
@@ -2172,7 +2996,7 @@ class GameGUI:
         ).pack(anchor="w", padx=20, pady=(4, 0))
         refresh_funds()
 
-        body = tk.Frame(win, bg="#0f172a", padx=20, pady=10)
+        body = tk.Frame(container, bg="#0f172a", padx=20, pady=10)
         body.pack(fill=tk.BOTH, expand=True)
 
         storage_frame = tk.LabelFrame(body, text="港口仓库（己方）", font=("SimHei", 12, "bold"), fg="#e2e8f0", bg="#0f172a")
@@ -2342,7 +3166,7 @@ class GameGUI:
                 bg="#0f172a",
             ).pack()
         else:
-            for idx, cargo in enumerate(current_port.available_cargo):
+            for cargo in current_port.available_cargo:
                 row = tk.Frame(market_body, bg="#0f172a", pady=4)
                 row.pack(fill=tk.X)
                 tk.Label(
@@ -2388,8 +3212,8 @@ class GameGUI:
         refresh_lists()
 
     def _show_trade_center_window(self) -> None:
-        if not self.goods_catalog:
-            messagebox.showerror("缺少商品数据", "未能读取商品配置，暂无法使用贸易中心")
+        context = self._prepare_trade_center_context()
+        if not context:
             return
 
         win = tk.Toplevel(self.root)
@@ -2397,21 +3221,51 @@ class GameGUI:
         win.geometry("820x560")
         win.configure(bg="#0f172a")
 
-        goods_ids = sorted(self.goods_catalog.keys())
-        goods_var = tk.StringVar(value=goods_ids[0])
+        self._render_trade_center(
+            container=win,
+            goods_ids=context["goods_ids"],
+            default_port=context["default_port"],
+            port_options=context["port_options"],
+            close_callback=win.destroy,
+        )
 
+    def _prepare_trade_center_context(self) -> Optional[dict[str, Any]]:
+        if not self.goods_catalog:
+            messagebox.showerror("缺少商品数据", "未能读取商品配置，暂无法使用贸易中心")
+            return None
+
+        goods_ids = sorted(self.goods_catalog.keys())
         port_options = [port.name for port in self.ports]
-        default_port = self.trade_port_prefill if self.trade_port_prefill in port_options else (
-            self.ship.current_port.name if self.ship.current_port else (port_options[0] if port_options else "")
+        default_port = (
+            self.trade_port_prefill
+            if self.trade_port_prefill in port_options
+            else (self.ship.current_port.name if self.ship.current_port else (port_options[0] if port_options else ""))
         )
         self.trade_port_prefill = None
-        port_var = tk.StringVar(value=default_port)
+        return {
+            "goods_ids": goods_ids,
+            "default_port": default_port,
+            "port_options": port_options,
+        }
 
+    def _render_trade_center(
+        self,
+        container: tk.Widget,
+        *,
+        goods_ids: list[str],
+        default_port: str,
+        port_options: list[str],
+        close_callback: Optional[Callable[[], None]] = None,
+    ) -> None:
+        container.configure(bg="#0f172a")
+
+        goods_var = tk.StringVar(value=goods_ids[0])
+        port_var = tk.StringVar(value=default_port)
         quantity_var = tk.IntVar(value=1)
         preview_var = tk.StringVar(value="请设置订单参数")
         funds_var = tk.StringVar()
 
-        header = tk.Frame(win, bg="#0f172a", pady=16)
+        header = tk.Frame(container, bg="#0f172a", pady=16)
         header.pack(fill=tk.X)
         tk.Label(
             header,
@@ -2448,7 +3302,7 @@ class GameGUI:
             )
             self.update_status_header()
 
-        form = tk.Frame(win, bg="#0f172a", padx=24)
+        form = tk.Frame(container, bg="#0f172a", padx=24)
         form.pack(fill=tk.X)
 
         tk.Label(form, text="目的港口", font=("SimHei", 12), fg="#e2e8f0", bg="#0f172a").grid(row=0, column=0, sticky="w")
@@ -2456,19 +3310,39 @@ class GameGUI:
         port_combo.grid(row=0, column=1, sticky="ew", padx=(8, 18))
 
         tk.Label(form, text="货物", font=("SimHei", 12), fg="#e2e8f0", bg="#0f172a").grid(row=1, column=0, sticky="w", pady=(8, 0))
-        goods_combo = ttk.Combobox(form, textvariable=goods_var, values=[self.goods_catalog[g]["name"]["zh_cn"] for g in goods_ids], state="readonly")
+        goods_combo = ttk.Combobox(
+            form,
+            textvariable=goods_var,
+            values=[self.goods_catalog[g]["name"]["zh_cn"] for g in goods_ids],
+            state="readonly",
+        )
         goods_combo.grid(row=1, column=1, sticky="ew", padx=(8, 18), pady=(8, 0))
 
         tk.Label(form, text="数量", font=("SimHei", 12), fg="#e2e8f0", bg="#0f172a").grid(row=2, column=0, sticky="w", pady=(8, 0))
         quantity_spin = tk.Spinbox(form, from_=1, to=9999, textvariable=quantity_var, width=12)
         quantity_spin.grid(row=2, column=1, sticky="w", padx=(8, 0), pady=(8, 0))
 
-        preview = tk.Label(form, textvariable=preview_var, font=("SimHei", 11), fg="#cbd5f5", bg="#0f172a", wraplength=540, justify=tk.LEFT)
-        preview.grid(row=3, column=0, columnspan=2, sticky="w", pady=(12, 0))
+        tk.Label(
+            form,
+            textvariable=preview_var,
+            font=("SimHei", 11),
+            fg="#cbd5f5",
+            bg="#0f172a",
+            wraplength=540,
+            justify=tk.LEFT,
+        ).grid(row=3, column=0, columnspan=2, sticky="w", pady=(12, 0))
 
         form.grid_columnconfigure(1, weight=1)
 
-        tree_frame = tk.LabelFrame(win, text="我的订单", font=("SimHei", 12, "bold"), fg="#e2e8f0", bg="#0f172a", padx=16, pady=12)
+        tree_frame = tk.LabelFrame(
+            container,
+            text="我的订单",
+            font=("SimHei", 12, "bold"),
+            fg="#e2e8f0",
+            bg="#0f172a",
+            padx=16,
+            pady=12,
+        )
         tree_frame.pack(fill=tk.BOTH, expand=True, padx=24, pady=16)
 
         columns = ("id", "goods", "port", "qty", "lead", "status", "permit")
@@ -2501,8 +3375,13 @@ class GameGUI:
         orders_tree.configure(yscrollcommand=tree_scroll.set)
 
         summary_var = tk.StringVar(value="当前没有进行中的订单")
-        summary_label = tk.Label(tree_frame, textvariable=summary_var, font=("SimHei", 11), fg="#94a3b8", bg="#0f172a")
-        summary_label.pack(anchor="w", pady=(12, 0))
+        tk.Label(
+            tree_frame,
+            textvariable=summary_var,
+            font=("SimHei", 11),
+            fg="#94a3b8",
+            bg="#0f172a",
+        ).pack(anchor="w", pady=(12, 0))
 
         refresh_funds()
 
@@ -2527,9 +3406,9 @@ class GameGUI:
             raw = math.ceil(base + scale * math.sqrt(max(quantity, 1) / qref))
             offset_map = data.get("port_lead_time_offsets", {})
             offset = 0
-            for port_entry in offset_map:
+            for port_entry, value in offset_map.items():
                 if port_entry.endswith(port_name[:3]):
-                    offset = offset_map.get(port_entry, 0)
+                    offset = value
                     break
             return int(min(max(raw + offset, min_turns), max_turns))
 
@@ -2564,6 +3443,7 @@ class GameGUI:
                 f"锁价 {unit_price:.2f} / 总额 {total:.2f}，预{prepay_pct}% = {prepay:.2f}"
                 f" 预计 {effective_lead} 回合后交付"
             )
+
         def refresh_orders_tree() -> None:
             for item in orders_tree.get_children():
                 orders_tree.delete(item)
@@ -2583,7 +3463,7 @@ class GameGUI:
                     ),
                 )
             if self.active_orders:
-                waiting = sum(1 for o in self.active_orders if o["status"] == "待交")
+                waiting = sum(1 for o in self.active_orders if o["status"] == self.ORDER_STATUS_PENDING)
                 summary_var.set(f"在途订{waiting} 单，总数 {len(self.active_orders)}")
             else:
                 summary_var.set("当前没有进行中的订单")
@@ -2632,7 +3512,7 @@ class GameGUI:
                 "prepay": prepay,
                 "lead_time": effective_lead,
                 "turns_remaining": effective_lead,
-                "status": "待交",
+                "status": self.ORDER_STATUS_PENDING,
                 "permit_status": "待回" if permit_required else "已批",
             }
             self.active_orders.append(order)
@@ -2681,20 +3561,8 @@ class GameGUI:
             order["delivered_round"] = self.player_data.get("round", 1)
             self.set_status(f"{order['goods_name']} 已到货，货物入库", "info")
             refresh_orders_tree()
-        def mark_delivered() -> None:
-            order = get_selected_order()
-            if not order:
-                messagebox.showinfo("操作提示", "请先选择要标记到货的订单")
-                return
-            if order["status"] != "待交":
-                messagebox.showinfo("操作提示", "该订单已完成或已取消")
-                return
-            order["status"] = self.ORDER_STATUS_DELIVERED
-            order["permit_status"] = "已结"
-            self.set_status(f"{order['goods_name']} 已到货，货物入库", "info")
-            refresh_orders_tree()
 
-        button_bar = tk.Frame(win, bg="#0f172a", pady=12)
+        button_bar = tk.Frame(container, bg="#0f172a", pady=12)
         button_bar.pack(fill=tk.X)
         tk.Button(
             button_bar,
@@ -2742,9 +3610,8 @@ class GameGUI:
 
 
     def _show_market_overview_window(self) -> None:
-        goods_ids = list(self.market_reference.keys()) or list(self.goods_catalog.keys())
-        if not goods_ids:
-            messagebox.showerror("缺少市场数据", "暂未加载市场或商品配置，无法查看行情")
+        context = self._prepare_market_overview_context()
+        if not context:
             return
 
         win = tk.Toplevel(self.root)
@@ -2752,13 +3619,37 @@ class GameGUI:
         win.geometry("760x520")
         win.configure(bg="#0f172a")
 
+        self._render_market_overview(
+            container=win,
+            goods_ids=context["goods_ids"],
+            goods_names=context["goods_names"],
+            close_callback=win.destroy,
+        )
+
+    def _prepare_market_overview_context(self) -> Optional[dict[str, Any]]:
+        goods_ids = list(self.market_reference.keys()) or list(self.goods_catalog.keys())
+        if not goods_ids:
+            messagebox.showerror("缺少市场数据", "暂未加载市场或商品配置，无法查看行情")
+            return None
         goods_names = {
             gid: self.goods_catalog.get(gid, {}).get("name", {}).get("zh_cn", gid)
             for gid in goods_ids
         }
+        return {"goods_ids": goods_ids, "goods_names": goods_names}
+
+    def _render_market_overview(
+        self,
+        container: tk.Widget,
+        *,
+        goods_ids: list[str],
+        goods_names: dict[str, str],
+        close_callback: Optional[Callable[[], None]] = None,
+    ) -> None:
+        container.configure(bg="#0f172a")
+
         goods_var = tk.StringVar(value=goods_ids[0])
 
-        header = tk.Frame(win, bg="#0f172a", pady=14)
+        header = tk.Frame(container, bg="#0f172a", pady=14)
         header.pack(fill=tk.X)
         tk.Label(
             header,
@@ -2782,7 +3673,7 @@ class GameGUI:
             bg="#0f172a",
         ).pack(anchor="w", padx=20, pady=(2, 0))
 
-        control = tk.Frame(win, bg="#0f172a", padx=20)
+        control = tk.Frame(container, bg="#0f172a", padx=20)
         control.pack(fill=tk.X)
         tk.Label(control, text="选择商品", font=("SimHei", 12), fg="#e2e8f0", bg="#0f172a").pack(side=tk.LEFT)
         goods_combo = ttk.Combobox(
@@ -2794,7 +3685,12 @@ class GameGUI:
         )
         goods_combo.pack(side=tk.LEFT, padx=(12, 0))
 
-        tree = ttk.Treeview(win, columns=("port", "price", "injection", "demand"), show="headings", height=12)
+        tree = ttk.Treeview(
+            container,
+            columns=("port", "price", "injection", "demand"),
+            show="headings",
+            height=12,
+        )
         tree.heading("port", text="港口")
         tree.heading("price", text="估算")
         tree.heading("injection", text="注入基线")
@@ -2806,7 +3702,7 @@ class GameGUI:
         tree.pack(fill=tk.BOTH, expand=True, padx=20, pady=12)
 
         info_var = tk.StringVar(value="")
-        tk.Label(win, textvariable=info_var, font=("SimHei", 11), fg="#94a3b8", bg="#0f172a").pack(anchor="w", padx=20)
+        tk.Label(container, textvariable=info_var, font=("SimHei", 11), fg="#94a3b8", bg="#0f172a").pack(anchor="w", padx=20)
 
         def refresh() -> None:
             for item in tree.get_children():
@@ -2830,16 +3726,13 @@ class GameGUI:
                         f"{demand * (1 - 0.03 * idx):.1f}",
                     ),
                 )
-            info_var.set(
-                f"基准{base_price:.2f} 注入基线 {injection:.1f} 需求基{demand:.1f}"
-            )
+            info_var.set(f"基准{base_price:.2f} 注入基线 {injection:.1f} 需求基{demand:.1f}")
 
         goods_combo.bind("<<ComboboxSelected>>", lambda _e: refresh())
         refresh()
 
     def _show_research_lab_window(self) -> None:
-        if not self.research_topics:
-            messagebox.showerror("缺少研究数据", "未加载研究主题配置，无法打开研究所")
+        if not self._prepare_research_lab_context():
             return
 
         win = tk.Toplevel(self.root)
@@ -2847,14 +3740,30 @@ class GameGUI:
         win.geometry("760x520")
         win.configure(bg="#0f172a")
 
+        self._render_research_lab(win, close_callback=win.destroy)
+
+    def _prepare_research_lab_context(self) -> bool:
+        if not self.research_topics:
+            messagebox.showerror("缺少研究数据", "未加载研究主题配置，无法打开研究所")
+            return False
+        return True
+
+    def _render_research_lab(
+        self,
+        container: tk.Widget,
+        *,
+        close_callback: Optional[Callable[[], None]] = None,
+    ) -> None:
+        container.configure(bg="#0f172a")
+
         rp_var = tk.StringVar(value=f"可用 RP：{self.player_data.get('rp', 0)}")
 
-        header = tk.Frame(win, bg="#0f172a", pady=14)
+        header = tk.Frame(container, bg="#0f172a", pady=14)
         header.pack(fill=tk.X)
         tk.Label(header, text="研究主题", font=("SimHei", 18, "bold"), fg="#f8fafc", bg="#0f172a").pack(anchor="w", padx=20)
         tk.Label(header, textvariable=rp_var, font=("SimHei", 11), fg="#94a3b8", bg="#0f172a").pack(anchor="w", padx=20, pady=(4, 0))
 
-        tree = ttk.Treeview(win, columns=("id", "name", "level", "next", "effect"), show="headings", height=12)
+        tree = ttk.Treeview(container, columns=("id", "name", "level", "next", "effect"), show="headings", height=12)
         headings = {
             "id": "编号",
             "name": "主题",
@@ -2868,7 +3777,7 @@ class GameGUI:
             tree.column(key, width=widths[key], anchor="center")
         tree.pack(fill=tk.BOTH, expand=True, padx=20, pady=12)
 
-        log_frame = tk.LabelFrame(win, text="研究记录", font=("SimHei", 12, "bold"), fg="#e2e8f0", bg="#0f172a")
+        log_frame = tk.LabelFrame(container, text="研究记录", font=("SimHei", 12, "bold"), fg="#e2e8f0", bg="#0f172a")
         log_frame.pack(fill=tk.BOTH, expand=True, padx=20, pady=(0, 12))
         log_list = tk.Listbox(log_frame, height=6, font=("SimHei", 11), bg="#111c2f", fg="#e2e8f0")
         log_list.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
@@ -2937,7 +3846,7 @@ class GameGUI:
             refresh_tree()
             push_log(f"{topic['name']['zh_cn']} 升级Lv.{level + 1}，消{cost} RP")
 
-        button_bar = tk.Frame(win, bg="#0f172a", pady=10)
+        button_bar = tk.Frame(container, bg="#0f172a", pady=10)
         button_bar.pack(fill=tk.X)
         tk.Button(
             button_bar,
@@ -2962,12 +3871,17 @@ class GameGUI:
         win.geometry("760x520")
         win.configure(bg="#0f172a")
 
-        header = tk.Frame(win, bg="#0f172a", pady=14)
+        self._render_build_workshop(win)
+
+    def _render_build_workshop(self, container: tk.Widget, close_callback: Optional[Callable[[], None]] = None) -> None:
+        container.configure(bg="#0f172a")
+
+        header = tk.Frame(container, bg="#0f172a", pady=14)
         header.pack(fill=tk.X)
         tk.Label(header, text="建设项目", font=("SimHei", 18, "bold"), fg="#f8fafc", bg="#0f172a").pack(anchor="w", padx=20)
         tk.Label(header, text=f"金币 {self.player_data.get('gold', 0)} 自有港口 {len(self.owned_port_names)}", font=("SimHei", 11), fg="#94a3b8", bg="#0f172a").pack(anchor="w", padx=20, pady=(4, 0))
 
-        tree = ttk.Treeview(win, columns=("name", "wu", "gold", "benefit"), show="headings", height=12)
+        tree = ttk.Treeview(container, columns=("name", "wu", "gold", "benefit"), show="headings", height=12)
         tree.heading("name", text="项目")
         tree.heading("wu", text="工作(WU)")
         tree.heading("gold", text="费用 (金币)")
@@ -2986,7 +3900,7 @@ class GameGUI:
                 values=(project["name"], project["cost_wu"], project["cost_gold"], project["benefit"]),
             )
 
-        queue_frame = tk.LabelFrame(win, text="建设队列", font=("SimHei", 12, "bold"), fg="#e2e8f0", bg="#0f172a")
+        queue_frame = tk.LabelFrame(container, text="建设队列", font=("SimHei", 12, "bold"), fg="#e2e8f0", bg="#0f172a")
         queue_frame.pack(fill=tk.BOTH, expand=True, padx=20, pady=(0, 12))
         queue_list = tk.Listbox(queue_frame, height=6, font=("SimHei", 11), bg="#111c2f", fg="#e2e8f0")
         queue_list.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
@@ -3019,7 +3933,7 @@ class GameGUI:
             self.set_status(f"已排入建设：{project['name']}，扣{cost_gold} 金币", "info")
 
         tk.Button(
-            win,
+            container,
             text="排入队列",
             font=("SimHei", 12),
             width=12,
@@ -3037,7 +3951,12 @@ class GameGUI:
         win.geometry("720x520")
         win.configure(bg="#0f172a")
 
-        tree = ttk.Treeview(win, columns=("name", "type", "country", "owned"), show="headings", height=14)
+        self._render_ports_directory(win)
+
+    def _render_ports_directory(self, container: tk.Widget, close_callback: Optional[Callable[[], None]] = None) -> None:
+        container.configure(bg="#0f172a")
+
+        tree = ttk.Treeview(container, columns=("name", "type", "country", "owned"), show="headings", height=14)
         tree.heading("name", text="港口")
         tree.heading("type", text="类型")
         tree.heading("country", text="国家/地区")
@@ -3058,11 +3977,11 @@ class GameGUI:
                     port.name,
                     type_map.get(port.type, "港口"),
                     port.country,
-                    " if port.name in self.owned_port_names else ",
+                    "是" if port.name in self.owned_port_names else "否",
                 ),
             )
 
-        button_bar = tk.Frame(win, bg="#0f172a", pady=10)
+        button_bar = tk.Frame(container, bg="#0f172a", pady=10)
         button_bar.pack(fill=tk.X)
 
         def get_selected_port() -> Optional[Port]:
@@ -3160,8 +4079,19 @@ class GameGUI:
         win.geometry("420x320")
         win.configure(bg="#0f172a")
 
+        self._render_system_menu(win, close_callback=win.destroy)
+
+    def _render_system_menu(self, container: tk.Widget, close_callback: Optional[Callable[[], None]] = None) -> None:
+        container.configure(bg="#0f172a")
+
+        def close_view() -> None:
+            if close_callback:
+                close_callback()
+            else:
+                self._return_to_welcome()
+
         tk.Label(
-            win,
+            container,
             text="系统设置",
             font=("SimHei", 18, "bold"),
             fg="#f8fafc",
@@ -3170,14 +4100,14 @@ class GameGUI:
 
         save_name = self.current_save or "未命名存"
         tk.Label(
-            win,
+            container,
             text=f"当前存档：{save_name}",
             font=("SimHei", 12),
             fg="#94a3b8",
             bg="#0f172a",
         ).pack(anchor="w", padx=24)
 
-        button_frame = tk.Frame(win, bg="#0f172a", pady=12)
+        button_frame = tk.Frame(container, bg="#0f172a", pady=12)
         button_frame.pack(fill=tk.X)
 
         tk.Button(
@@ -3215,7 +4145,7 @@ class GameGUI:
             text="关闭",
             font=("SimHei", 12),
             width=14,
-            command=win.destroy,
+            command=close_view,
             bg="#334155",
             fg="#e2e8f0",
             activebackground="#1e293b",

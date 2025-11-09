@@ -54,7 +54,14 @@ else:
     DATA_DIR = Path.home() / "ShipGameData"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-DATABASE_PATH = DATA_DIR / "ShipGame.db"
+DATABASE_CONFIG = {
+    "host": os.getenv("SHIPGAME_DB_HOST", "120.79.176.151"),
+    "port": int(os.getenv("SHIPGAME_DB_PORT", "3306")),
+    "user": os.getenv("SHIPGAME_DB_USER", "ShipGame"),
+    "password": os.getenv("SHIPGAME_DB_PASSWORD", "123456ss"),
+    "database": os.getenv("SHIPGAME_DB_NAME", "shipgame"),
+    "charset": os.getenv("SHIPGAME_DB_CHARSET", "utf8mb4"),
+}
 
 # 默认英雄与默认存档
 HERO_SELECTIONS = ["黄建华", "徐宁泽", "徐扬生", "朱世明", "唐本源"]

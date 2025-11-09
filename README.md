@@ -39,19 +39,19 @@
    python -m src.main
    ```
 
-> 提示：首次启动会在 Windows 的 `C:/ShipGameData/ShipGame.db`（其他平台位于 `~/ShipGameData/ShipGame.db`）生成 SQLite 数据库。
+  Running the script seeds the remote MySQL database (shipgame@120.79.176.151) with baseline ports, goods, companies, research topics, and starter market data.
 
 ## 🗂️ 代码结构概览
 
 ```
 shipgame/
 ├── run.py                # 入口脚本（便捷执行）
-├── requirements.txt      # 依赖说明（目前仅标准库）
+├── requirements.txt      # Dependencies (now includes PyMySQL)
 ├── saves/                # 运行时生成的存档目录
 └── src/
     ├── config/           # 基础常量与路径定义
     │   └── constants.py
-    ├── database/         # SQLite 管理与导出工具
+    ├── database/         # MySQL manager and export helpers
     │   ├── __init__.py
     │   └── db.py
     ├── game/             # 新版核心逻辑（数据模型、引擎、动作队列）
@@ -86,7 +86,7 @@ shipgame/
   python scripts/init_database.py --reset
   ```
 
-  默认将在 Windows 的 `C:/ShipGameData/ShipGame.db`（其他平台在用户目录）生成 SQLite 数据库，并填充港口、货物、公司、研究等基础数据。
+  Running the script seeds the remote MySQL database (shipgame@120.79.176.151) with baseline ports, goods, companies, research topics, and starter market data.
 
 - 需要导出指定数据表供深度学习使用时，可在代码中创建 `DatabaseManager` 实例并调用 `export_table`，例如：
 

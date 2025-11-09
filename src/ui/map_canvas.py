@@ -11,10 +11,10 @@ class MapCanvas(tk.Canvas):
     def __init__(
         self,
         master: tk.Widget,
-        width: int = 760,
-        height: int = 520,
+        width: int = 860,
+        height: int = 560,
         *,
-        world_size: Tuple[float, float] = (720.0, 420.0),
+        world_size: Tuple[float, float] = (780.0, 460.0),
         on_port_click: Optional[PortCallback] = None,
         on_ship_click: Optional[ShipCallback] = None,
         **kwargs: Any,

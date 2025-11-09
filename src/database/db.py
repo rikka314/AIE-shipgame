@@ -1,13 +1,16 @@
 import csv
 import json
-import sqlite3
+import re
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional, Sequence, Tuple
 
-from src.config.constants import DATABASE_PATH
+import pymysql
+from pymysql.cursors import DictCursor
 
-# sqlite 不支持布尔列，这里统一用整型 0/1
+from src.config.constants import DATABASE_CONFIG
+
+# 布尔列统一使用整型 0/1
 SCHEMA_VERSION = 1
 DEFAULT_EXPORT_FORMAT = "csv"
 
@@ -15,8 +18,8 @@ DEFAULT_EXPORT_FORMAT = "csv"
 DDL_STATEMENTS: Tuple[str, ...] = (
     """
     CREATE TABLE IF NOT EXISTS meta (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
+        `key` TEXT PRIMARY KEY,
+        `value` TEXT NOT NULL
     );
     """,
     """
@@ -419,72 +422,219 @@ INDEX_STATEMENTS: Tuple[str, ...] = (
 )
 
 
-class DatabaseManager:
-    """封装 SQLite 读写与 schema 初始化逻辑。"""
+def _convert_sqlite_to_mysql(statement: str, charset: str) -> str:
+    stmt = statement.strip()
+    if not stmt:
+        return stmt
 
-    def __init__(self, db_path: Optional[Path] = None) -> None:
-        self.db_path = db_path or DATABASE_PATH
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+    stmt = re.sub(
+        r"\bINTEGER PRIMARY KEY AUTOINCREMENT\b",
+        "INT AUTO_INCREMENT PRIMARY KEY",
+        stmt,
+        flags=re.IGNORECASE,
+    )
+    stmt = re.sub(r"\bINTEGER\b", "INT", stmt, flags=re.IGNORECASE)
+    stmt = re.sub(r"\bREAL\b", "DOUBLE", stmt, flags=re.IGNORECASE)
+    stmt = re.sub(
+        r"created_at\s+TEXT\s+NOT NULL\s+DEFAULT\s+CURRENT_TIMESTAMP",
+        "created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP",
+        stmt,
+        flags=re.IGNORECASE,
+    )
+    stmt = re.sub(
+        r"updated_at\s+TEXT\s+NOT NULL\s+DEFAULT\s+CURRENT_TIMESTAMP",
+        (
+            "updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP "
+            "ON UPDATE CURRENT_TIMESTAMP"
+        ),
+        stmt,
+        flags=re.IGNORECASE,
+    )
+    stmt = re.sub(
+        r"TEXT\s+PRIMARY KEY",
+        "VARCHAR(191) PRIMARY KEY",
+        stmt,
+        flags=re.IGNORECASE,
+    )
+    stmt = re.sub(
+        r"TEXT\s+NOT\s+NULL\s+UNIQUE",
+        "VARCHAR(191) NOT NULL UNIQUE",
+        stmt,
+        flags=re.IGNORECASE,
+    )
+    stmt = re.sub(
+        r"TEXT\s+UNIQUE",
+        "VARCHAR(191) UNIQUE",
+        stmt,
+        flags=re.IGNORECASE,
+    )
+    stmt = re.sub(
+        r"TEXT\s+NOT\s+NULL\s+DEFAULT",
+        "VARCHAR(191) NOT NULL DEFAULT",
+        stmt,
+        flags=re.IGNORECASE,
+    )
+
+    def _replace_text_columns(match) -> str:
+        column = match.group(1)
+        lower = column.lower()
+        if lower in {
+            "description",
+            "payload",
+            "notes",
+            "value",
+            "result",
+            "data",
+            "details",
+            "message",
+        } or lower.endswith(("notes", "payload", "description")):
+            return f"{column} TEXT"
+        return f"{column} VARCHAR(191)"
+
+    stmt = re.sub(r"(\b\w+\b)\s+TEXT\b", _replace_text_columns, stmt, flags=re.IGNORECASE)
+
+    stmt = stmt.rstrip(";")
+    if stmt.upper().startswith("CREATE TABLE"):
+        stmt = f"{stmt} ENGINE=InnoDB DEFAULT CHARSET={charset};"
+    else:
+        stmt = f"{stmt};"
+    return stmt
+
+
+def _prepare_query(query: str) -> str:
+    return query if "?" not in query else query.replace("?", "%s")
+
+
+def _prepare_index_statement(statement: str) -> str:
+    stmt = statement.strip()
+    if not stmt:
+        return stmt
+    stmt = stmt.rstrip(";")
+    stmt = re.sub(r"\s+IF\s+NOT\s+EXISTS\s+", " ", stmt, flags=re.IGNORECASE)
+    return f"{stmt};"
+
+
+class _ConnectionWrapper:
+    def __init__(self, connection: "pymysql.connections.Connection") -> None:
+        self._connection = connection
+
+    def execute(self, query: str, params: Sequence[Any] | None = None):
+        cursor = self._connection.cursor()
+        cursor.execute(_prepare_query(query), tuple(params or ()))
+        return cursor
+
+    def executemany(self, query: str, param_list: Iterable[Sequence[Any]]):
+        params = [tuple(item) for item in param_list]
+        if not params:
+            return None
+        cursor = self._connection.cursor()
+        cursor.executemany(_prepare_query(query), params)
+        return cursor
+
+
+class DatabaseManager:
+    """封装 MySQL 读写与 schema 初始化逻辑。"""
+
+    def __init__(self, config: Optional[Mapping[str, Any]] = None) -> None:
+        self._config: Dict[str, Any] = dict(DATABASE_CONFIG)
+        if config:
+            self._config.update(config)
         self.initialize_schema()
 
     @contextmanager
-    def connect(self) -> Iterator[sqlite3.Connection]:
-        connection = sqlite3.connect(self.db_path.as_posix())
+    def connect(self) -> Iterator[_ConnectionWrapper]:
+        connection = pymysql.connect(
+            host=self._config["host"],
+            port=int(self._config.get("port", 3306)),
+            user=self._config["user"],
+            password=self._config["password"],
+            database=self._config["database"],
+            charset=self._config.get("charset", "utf8mb4"),
+            cursorclass=DictCursor,
+            autocommit=False,
+        )
+        wrapper = _ConnectionWrapper(connection)
         try:
-            connection.row_factory = sqlite3.Row
-            connection.execute("PRAGMA foreign_keys = ON;")
-            yield connection
+            yield wrapper
             connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
         finally:
             connection.close()
 
     def initialize_schema(self) -> None:
         with self.connect() as conn:
             for statement in DDL_STATEMENTS:
-                conn.executescript(statement)
+                mysql_stmt = _convert_sqlite_to_mysql(statement, self._config.get("charset", "utf8mb4"))
+                if not mysql_stmt:
+                    continue
+                cursor = conn.execute(mysql_stmt)
+                cursor.close()
             for statement in INDEX_STATEMENTS:
-                conn.execute(statement)
+                mysql_stmt = _prepare_index_statement(statement)
+                if not mysql_stmt:
+                    continue
+                try:
+                    cursor = conn.execute(mysql_stmt)
+                except (pymysql.err.InternalError, pymysql.err.OperationalError) as exc:
+                    # 1061 = duplicate key name
+                    if exc.args and exc.args[0] == 1061:
+                        continue
+                    raise
+                else:
+                    cursor.close()
             self._update_schema_version(conn)
 
-    def _update_schema_version(self, conn: sqlite3.Connection) -> None:
-        conn.execute(
+    def _update_schema_version(self, conn: _ConnectionWrapper) -> None:
+        cursor = conn.execute(
             """
-            INSERT INTO meta(key, value)
-            VALUES('schema_version', ?)
-            ON CONFLICT(key) DO UPDATE SET value=excluded.value;
+            INSERT INTO meta(`key`, `value`)
+            VALUES(%s, %s)
+            ON DUPLICATE KEY UPDATE value=VALUES(value);
             """,
-            (str(SCHEMA_VERSION),),
+            ("schema_version", str(SCHEMA_VERSION)),
         )
+        cursor.close()
 
     def execute(self, query: str, params: Sequence[Any] = ()) -> None:
         with self.connect() as conn:
-            conn.execute(query, params)
+            cursor = conn.execute(query, params)
+            if cursor is not None:
+                cursor.close()
 
     def executemany(self, query: str, param_list: Iterable[Sequence[Any]]) -> None:
+        params = [tuple(item) for item in param_list]
+        if not params:
+            return
         with self.connect() as conn:
-            conn.executemany(query, list(param_list))
+            cursor = conn.executemany(query, params)
+            if cursor is not None:
+                cursor.close()
 
-    def fetch_all(self, query: str, params: Sequence[Any] = ()) -> List[sqlite3.Row]:
+    def fetch_all(self, query: str, params: Sequence[Any] = ()) -> List[Dict[str, Any]]:
         with self.connect() as conn:
             cursor = conn.execute(query, params)
             rows = cursor.fetchall()
-        return rows
+            cursor.close()
+        return list(rows)
 
-    def fetch_one(self, query: str, params: Sequence[Any] = ()) -> Optional[sqlite3.Row]:
+    def fetch_one(self, query: str, params: Sequence[Any] = ()) -> Optional[Dict[str, Any]]:
         with self.connect() as conn:
             cursor = conn.execute(query, params)
             row = cursor.fetchone()
+            cursor.close()
         return row
 
     def upsert(self, table: str, data: Dict[str, Any], conflict_keys: Sequence[str]) -> None:
-        columns = ", ".join(data.keys())
-        placeholders = ", ".join(["?"] * len(data))
-        update_clause = ", ".join(f"{col}=excluded.{col}" for col in data.keys())
-        conflict_clause = ", ".join(conflict_keys)
+        column_names = list(data.keys())
+        columns = ", ".join(f"`{col}`" for col in column_names)
+        placeholders = ", ".join("%s" for _ in column_names)
+        update_clause = ", ".join(f"`{col}`=VALUES(`{col}`)" for col in column_names)
         sql = f"""
         INSERT INTO {table} ({columns})
         VALUES ({placeholders})
-        ON CONFLICT({conflict_clause}) DO UPDATE SET {update_clause};
+        ON DUPLICATE KEY UPDATE {update_clause};
         """
         self.execute(sql, tuple(data.values()))
 
@@ -499,7 +649,7 @@ class DatabaseManager:
         format = format.lower()
         if output_path is None:
             suffix = ".csv" if format == "csv" else ".jsonl"
-            output_path = self.db_path.with_name(f"{table_name}{suffix}")
+            output_path = Path.cwd() / f"{table_name}{suffix}"
 
         rows = self.fetch_all(f"SELECT * FROM {table_name};")
         if format == "csv":
@@ -550,13 +700,13 @@ class DatabaseManager:
             return
 
         columns = list(records[0].keys())
-        placeholders = ", ".join("?" for _ in columns)
-        sql = f"INSERT INTO {table_name} ({', '.join(columns)}) VALUES ({placeholders})"
+        placeholders = ", ".join("%s" for _ in columns)
+        column_clause = ", ".join(f"`{col}`" for col in columns)
+        sql = f"INSERT INTO {table_name} ({column_clause}) VALUES ({placeholders})"
 
         if conflict_keys:
-            update_expr = ", ".join(f"{col}=excluded.{col}" for col in columns)
-            sql += f" ON CONFLICT({', '.join(conflict_keys)}) DO UPDATE SET {update_expr}"
+            update_expr = ", ".join(f"`{col}`=VALUES(`{col}`)" for col in columns)
+            sql += f" ON DUPLICATE KEY UPDATE {update_expr}"
 
         values = [tuple(record[col] for col in columns) for record in records]
         self.executemany(sql, values)
-
