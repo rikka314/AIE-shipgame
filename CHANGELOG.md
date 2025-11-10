@@ -22,6 +22,11 @@
 - 对接现有 MySQL（`src/database/db.py`）以持久化核心数据
 - 追加 docker-compose 以便本地一键启动 MySQL
 
+### ✅ 架构深化（已启动）
+- 新增分层目录：`backend/api`、`backend/services`
+- 蓝图注册：`ports`、`state` 已接入 `app.py`
+- 明确领域与接口适配边界：领域仍在 `src/`，API 经 services 抽象后输出
+
 ## [2025-11-10] UI重构进展
 
 ### 🎯 主要更新

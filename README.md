@@ -45,35 +45,50 @@
 
 ```
 shipgame/
-├── run.py                # 入口脚本（便捷执行）
-├── requirements.txt      # Dependencies (now includes PyMySQL)
-├── saves/                # 运行时生成的存档目录
-└── src/
-    ├── config/           # 基础常量与路径定义
-    │   └── constants.py
-    ├── database/         # MySQL manager and export helpers
-    │   ├── __init__.py
-    │   └── db.py
-    ├── game/             # 新版核心逻辑（数据模型、引擎、动作队列）
-    │   ├── __init__.py
-    │   ├── actions.py
-    │   ├── data_loader.py
-    │   ├── engine.py
-    │   └── models.py
-    ├── ui/               # Tkinter Demo
-    │   ├── app.py           # UI主程序入口
-    │   ├── components/      # 可重用UI组件
-    │   │   ├── status_bar.py   # 状态栏组件
-    │   │   ├── sidebar.py      # 侧边栏导航组件
-    │   │   ├── map_panel.py    # 地图显示面板
-    │   │   └── content_area.py # 主内容区域组件
-    │   ├── views/          # 功能视图模块
-    │   │   ├── fleet_manager.py # 船队管理视图
-    │   │   └── route_planner.py # 航线规划视图
-    │   └── windows/        # 窗口管理
-    │       └── main_window.py   # 主窗口实现
-    └── main.py           # Tk 应用入口
+├── run.py                   # 桌面版便捷入口（Tkinter Demo 保留）
+├── requirements.txt         # 统一依赖（Flask + MySQL + 领域逻辑）
+├── Dockerfile               # 容器化入口（gunicorn 启动 Flask）
+├── .dockerignore            # 构建忽略规则
+├── backend/                 # Web 后端（Flask）
+│   ├── app.py               # Flask 应用主入口，注册蓝图与 CORS
+│   ├── api/                 # 纯 API 层（REST）
+│   │   ├── ports.py         # 港口查询接口 /api/ports
+│   │   └── state.py         # 游戏状态占位 /api/state
+│   ├── services/            # 领域服务适配层（组合/封装 src 下逻辑）
+│   │   └── game_service.py  # 港口等数据适配模型
+│   └── README.md            # 后端说明
+├── frontend/                # Web 前端资源
+│   ├── templates/           # Jinja2 模板（服务器端渲染入口）
+│   │   └── index.html       # 首页（Bootstrap + Font Awesome）
+│   └── static/              # 静态资源（CSS/配置）
+│       ├── style.css        # 全局样式（深色主题）
+│       └── config.json      # 前端特性开关占位
+├── db/                      # 数据库附属与说明
+│   └── README.md            # 连接环境变量说明
+├── src/                     # 核心领域逻辑（原始结构保留）
+│   ├── config/              # 常量、环境配置
+│   ├── database/            # DatabaseManager / MySQL 访问
+│   ├── game/                # 回合制引擎与游戏机制
+│   ├── models/              # 数据模型（港口/船只/货物等）
+│   └── ui/                  # Tkinter 桌面演示（后续可选迁移到 web）
+└── CHANGELOG.md             # 更新日志（含架构演进记录）
 ```
+
+### 🔧 分层说明
+| 层级 | 目录 | 作用 |
+|------|------|------|
+| 展示层 | `frontend/` | 模板 + 静态资源，使用 Bootstrap 与原生 ES6 Fetch 调用后端 API |
+| 接口层 | `backend/api/` | 面向前端的 REST 接口（JSON）|
+| 服务层 | `backend/services/` | 将领域对象转换为接口可用的数据结构，组合数据库调用与模型逻辑 |
+| 领域层 | `src/` | 原有游戏规则、模型与回合制处理，保持与桌面版兼容 |
+| 基础设施 | `src/database/`, `db/` | 数据库访问与连接配置说明 |
+
+### 🌐 演进策略
+1. 保留桌面版 (Tkinter) 以方便回溯与功能对照。
+2. 新增 Web 层逐步覆盖查询、回合推进、订单签订等功能。
+3. 完成核心 API 后，可考虑拆分 "写操作" 与 "读操作"，便于后续缓存与性能优化。
+4. 后续引入 docker-compose 提供 MySQL 一键启动能力。
+5. 等价迁移完成后再决定是否归档/移除桌面 UI。 
 
 资源建议：
 - 美术或图标可放在 `assets/`（例如 `assets/icons/`）。
