@@ -9,6 +9,8 @@ from flask import Flask, jsonify, render_template
 from flask_cors import CORS
 
 from src.config.constants import PORT_CONFIG
+from backend.api.ports import bp as ports_bp
+from backend.api.state import bp as state_bp
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 TEMPLATES_DIR = BASE_DIR / "frontend" / "templates"
@@ -48,6 +50,10 @@ def list_ports() -> List[Dict[str, Any]]:
 @app.get("/")
 def index() -> str:
     return render_template("index.html")
+
+# Register blueprints (new layered API)
+app.register_blueprint(ports_bp)
+app.register_blueprint(state_bp)
 
 
 if __name__ == "__main__":  # pragma: no cover
