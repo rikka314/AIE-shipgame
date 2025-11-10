@@ -2,3 +2,7 @@ pymysql>=1.1.0
 folium==0.20.0
 pywebview>=4.0
 pywin32>=300; sys_platform == 'win32'
+# Web API stack (Flask)
+Flask>=3.0.0
+flask-cors>=4.0.0
+gunicorn>=21.2.0

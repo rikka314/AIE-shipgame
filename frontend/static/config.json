@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0",
+  "apiBase": "/api",
+  "features": {
+    "ports": true,
+    "ships": false,
+    "market": false
+  }
+}

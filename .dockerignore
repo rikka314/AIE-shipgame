@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite
+.env
+venv/
+.build/
+build/
+.shipsaves/
+C:/ShipGameSaves/
+C:/ShipGameData/
+.idea/
+.vscode/
