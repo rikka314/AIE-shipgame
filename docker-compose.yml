@@ -1,0 +1,16 @@
+version: "3.8"
+services:
+  shipgame-web:
+    build: .
+    image: shipgame-flask:latest
+    container_name: shipgame-web
+    ports:
+      - "8000:8000"
+    environment:
+      - SHIPGAME_DB_HOST=${SHIPGAME_DB_HOST}
+      - SHIPGAME_DB_PORT=${SHIPGAME_DB_PORT:-3306}
+      - SHIPGAME_DB_USER=${SHIPGAME_DB_USER}
+      - SHIPGAME_DB_PASSWORD=${SHIPGAME_DB_PASSWORD}
+      - SHIPGAME_DB_NAME=${SHIPGAME_DB_NAME}
+      - SHIPGAME_DB_CHARSET=${SHIPGAME_DB_CHARSET:-utf8mb4}
+    restart: unless-stopped

@@ -41,6 +41,33 @@
 
   Running the script seeds the remote MySQL database (shipgame@120.79.176.151) with baseline ports, goods, companies, research topics, and starter market data.
 
+### 使用 Docker 一条命令启动（推荐）
+
+1. 安装 Docker Desktop 并启用 WSL2（详见官网或系统设置）。
+2. 在项目根目录复制环境变量样例：
+
+  ```powershell
+  Copy-Item .env.example .env
+  # 编辑 .env 填写你的 MySQL 连接信息
+  ```
+
+3. 构建并启动（自动构建镜像）：
+
+  ```powershell
+  docker compose up -d --build
+  ```
+
+4. 访问：
+  - http://localhost:8000/
+  - http://localhost:8000/health
+  - http://localhost:8000/api/ports
+
+停止与清理：
+
+```powershell
+docker compose down
+```
+
 ## 🗂️ 代码结构概览
 
 ```
