@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="Shipgame · 远洋航季">
+  <title>Shipgame · 远洋航季</title>
+  <desc>满载集装箱的商船沿着港口航线穿过落日。船舷下的海浪表现每回合的航行。</desc>
+  <defs>
+    <linearGradient id="sea" x2=".88" y2="1"><stop stop-color="#061e31"/><stop offset=".65" stop-color="#0c4055"/><stop offset="1" stop-color="#126073"/></linearGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffdf91"/><stop offset="1" stop-color="#ff8062"/></linearGradient>
+    <linearGradient id="current"><stop stop-color="#79dfdc" stop-opacity="0"/><stop offset=".55" stop-color="#85e7ee"/><stop offset="1" stop-color="#79dfdc" stop-opacity="0"/></linearGradient>
+    <pattern id="chart" width="96" height="84" patternUnits="userSpaceOnUse"><path d="M48 38v8m-4-4h8M0 0h96v84" stroke="#86d3da" fill="none" opacity=".15"/></pattern>
+    <style>@media(prefers-reduced-motion:reduce){.motion{display:none}}</style>
+  </defs>
+  <rect width="1280" height="380" rx="24" fill="url(#sea)"/>
+  <rect width="1280" height="380" rx="24" fill="url(#chart)"/>
+  <g stroke="#8bd8e0" fill="none" opacity=".35">
+    <path d="M0 323Q246 278 459 325T755 334T1045 322T1280 305M0 337Q251 295 455 340T760 349T1057 337T1280 320M0 351Q251 309 450 355T770 363T1057 352T1280 335"/>
+    <path d="M616 380C706 303 600 139 755 50T1106 11M664 380C755 310 632 150 784 67T1140 19M1201 0Q1255 46 1280 124"/>
+  </g>
+  <rect class="motion" y="306" width="1280" height="44" fill="url(#current)" opacity=".05">
+    <animate attributeName="opacity" values=".03;.14;.03" dur="7s" repeatCount="indefinite"/>
+  </rect>
+  <path d="M473 268C756 268 638 77 791 77C945 77 990 223 1184 123" fill="none" stroke="#fcd29b" stroke-width="2.5" stroke-dasharray="7 9"/>
+  <circle cx="473" cy="268" r="8" fill="#ffca81"/>
+  <circle class="motion" cx="473" cy="268" r="14" fill="none" stroke="#ffcc86" stroke-width="2">
+    <animate attributeName="r" values="10;23" dur="4s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="1;0" dur="4s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="1184" cy="123" r="7" fill="#ffca81"/>
+  <g transform="translate(969 183)" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="56" cy="-24" r="106" fill="url(#sun)"/>
+    <path d="M-188-83H26M-137-72H6M113-49H217M144-37H235" fill="none" stroke="#fff0d3" stroke-width="5" opacity=".8"/>
+    <path d="M-163-1V-59H-101V3M-155-59V-74M-174-57H-92V-32H-174Z" stroke="#f8edca" fill="#f8edca" stroke-width="6"/>
+    <path d="M-163-45h12m13 0h11m13 0h11" fill="none" stroke="#143f53" stroke-width="8"/>
+    <path d="M-86-2V-52H-1V-2Z" fill="#f27753" stroke="#173c4c" stroke-width="5"/>
+    <path d="M0-2V-52H84V-2Z" fill="#ffcf71" stroke="#173c4c" stroke-width="5"/>
+    <path d="M85-2V-52H147V-2Z" fill="#7fdfcf" stroke="#173c4c" stroke-width="5"/>
+    <path d="M-71-39v25m17-25v25m17-25v25m17-25v25m37-25v25m17-25v25m17-25v25m17-25v25m33-25v25m15-25v25m15-25v25" stroke="#092b3a" opacity=".32" stroke-width="5"/>
+    <path d="M-205-2H138L151-18H220L169 67H-158Z" fill="#102c40" stroke="#f4f3dc" stroke-width="6"/>
+    <path d="M-174 37H179L164 62H-155Z" fill="#f98665"/>
+    <path d="M-156 16H80" stroke="#8acdcf" stroke-width="4"/>
+    <circle cx="166" cy="9" r="8" fill="#f4f3dc"/>
+    <path d="M-228 70q27 16 54 0t54 0t54 0t54 0t54 0t54 0t54 0t54 0t33 5" stroke="#85e4dc" stroke-width="8" fill="none"/>
+    <path class="motion" d="M-210 95H198M-171 116H122" stroke="#bedfd9" stroke-width="5" fill="none" stroke-dasharray="45 29">
+      <animate attributeName="stroke-dashoffset" values="0;74" dur="6s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <text x="73" y="185" font-size="104" font-family="Georgia,Times New Roman,serif" font-weight="700" fill="#fff3d9">Shipgame</text>
+  <text x="81" y="281" font-family="Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="50" letter-spacing="12" fill="#ffe0a2">远洋航季</text>
+</svg>

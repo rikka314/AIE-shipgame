@@ -1,104 +1,58 @@
-# 航海贸易策略 Demo
+![Shipgame · 远洋航季](.github/readme/banner.svg)
 
-基于“游戏数据与机制”文档重新实现的回合制贸易模拟 Demo。玩家需在世界港口间建造、签单、调度船队，并根据市场供需动态调整策略，最终积累财富与声望。
+**[在线试玩《远洋航季》](https://rikka314.github.io/AIE-shipgame/)** · [桌面版启动](#桌面版启动) · [玩法设计](docs/gameplay_design.md) · [项目规划](PLANNING.md)
 
-> 若想了解完整的设计蓝图，请查看 [PLANNING.md](./PLANNING.md)；当前待办任务追踪可见 [TASKLIST.md](./TASKLIST.md)。
+货物快到期了，远港的报价却更高。是就近卖出，还是多跑几回合？在这款回合制航海贸易游戏里，你要经营港口、签下订单，安排船队在变化的行情中赚取利润和声望。
 
-## 🎮 核心特色
+网页版从 [gh-pages](https://github.com/rikka314/AIE-shipgame/tree/gh-pages) 独立发布。当前 `main` 分支保存 Python 与 Tkinter 桌面原型，下面的说明适用于桌面版。
 
-- **指令排程**：每回合可同时安排建设/研究、签订订单、船队调度等操作，统一结算。
-- **港口管理**：工人效率、多工人协作、仓库容量、泊位数量等都会影响建造与存储。
-- **贸易系统**：不同公司提供各类货物，订单存在提前期与跨港许可，货物具备保质期。
-- **动态市场**：各港口市场独立运行，供需波动直接影响价格，可作为 AI 训练数据。
-- **航运与销售**：船只按每回合航速推进，抵达后可自动就地出售或运回本港储存。
-- **研究加成**：研究“工人效率”“船只动力”“行情调查”等科技解锁长期收益。
+## 一回合要做哪些决定
 
-## 🚀 快速体验 Demo
+| 决策 | 需要权衡的条件 |
+| --- | --- |
+| [扩建港口](docs/construction_parameters.md) | 工人效率与协作、仓库容量、泊位数量共同决定建设进度和吞吐量。 |
+| [采购货物](docs/market_catalog.md) | 对照各港口的供需和价格，算上交货提前期、跨港许可和保质期。 |
+| [安排船期](docs/ships_catalog.md) | 船只按回合推进。靠港后可以就地出售，也可以把货物运回本港储存。 |
+| [投入研究](docs/research_catalog.md) | 在提高工人效率、增强船只动力和获取市场情报之间分配预算。 |
 
-仓库内提供一个 Tkinter Demo，用于展示完整的回合制核心循环与 UI 流程。
+同一回合可以安排多项指令。确认后统一结算，再根据新的库存、船期和行情调整计划。
 
-### 环境要求
+## 桌面版启动
 
-- Python 3.10+
-- 操作系统需支持 Tkinter（Windows/macOS/Linux；若提示缺失，请先安装系统自带 Tk）
-- 核心运行仅依赖标准库；若需将数据库导出为 Parquet/DataFrame，可自行安装 `pandas`
+需要 Python 3.10 或以上、Tkinter 和独立的 MySQL 数据库。Windows、macOS 和 Linux 都需具备 Tk 支持。Python 依赖见 [requirements.txt](requirements.txt)。
 
-### 启动方式
+> **先配置自己的测试数据库。** 请勿使用默认的远程数据库配置。初始化会写入数据，`--reset` 会清空已有表。请先确认连接的是你有权使用的独立测试库。
 
-1. 初始化数据库（首次运行或需要重置时）：
+1. 设置 `SHIPGAME_DB_HOST`、`SHIPGAME_DB_PORT`、`SHIPGAME_DB_USER`、`SHIPGAME_DB_PASSWORD` 和 `SHIPGAME_DB_NAME`。需要调整字符集时再设置 `SHIPGAME_DB_CHARSET`。
+2. 在仓库根目录安装依赖，首次运行时向空库写入港口、商品、公司、研究项目和初始行情。
 
    ```bash
-   python scripts/init_database.py --reset
+   python -m pip install -r requirements.txt
+   python scripts/init_database.py
    ```
 
-2. 启动 Demo（Windows/macOS/Linux 均可）：
+3. 启动桌面版。也可以使用 `python -m src.main`。
 
    ```bash
    python run.py
-   # 或
-   python -m src.main
    ```
 
-  Running the script seeds the remote MySQL database (shipgame@120.79.176.151) with baseline ports, goods, companies, research topics, and starter market data.
+<details>
+<summary>数据导出与市场分析</summary>
 
-## 🗂️ 代码结构概览
+[数据库模块](src/database/db.py) 可将行情表导出到当前工作目录，供后续分析或模型训练使用。导出为 Parquet 或 DataFrame 时还需要 pandas 等可选依赖。表结构见[数据库设计](docs/database_schema.md)。
 
-```
-shipgame/
-├── run.py                # 入口脚本（便捷执行）
-├── requirements.txt      # Dependencies (now includes PyMySQL)
-├── saves/                # 运行时生成的存档目录
-└── src/
-    ├── config/           # 基础常量与路径定义
-    │   └── constants.py
-    ├── database/         # MySQL manager and export helpers
-    │   ├── __init__.py
-    │   └── db.py
-    ├── game/             # 新版核心逻辑（数据模型、引擎、动作队列）
-    │   ├── __init__.py
-    │   ├── actions.py
-    │   ├── data_loader.py
-    │   ├── engine.py
-    │   └── models.py
-    ├── ui/               # Tkinter Demo
-    │   └── app.py
-    └── main.py           # Tk 应用入口
+```python
+from src.database import DatabaseManager
+
+db = DatabaseManager()
+db.export_table("market_state", format="csv")
 ```
 
-资源建议：
-- 美术或图标可放在 `assets/`（例如 `assets/icons/`）。
-- 后续航线绘制模块可在 `src/ui/` 下扩展新的界面组件并由 `GameGUI.show_route_planner()` 调用。
+</details>
 
-## 🤝 如何参与
+## 开发与协作
 
-- 课程内讨论或在群内沟通需求与分工。
-- 在 GitHub Issues 中提交 Bug/功能请求，或领取现有任务。
-- 设计文档、长期规划请参阅 [PLANNING.md](./PLANNING.md)。
-- 项目目录与文件职责说明请阅读 [docs/project_file_guide.md](./docs/project_file_guide.md)。
-- 新版玩法架构说明详见 [docs/gameplay_design.md](./docs/gameplay_design.md)。
+从 [run.py](run.py) 进入 [src/main.py](src/main.py)。[游戏逻辑](src/game/)负责数据模型、数据加载、引擎和动作队列，[界面](src/ui/)负责港口和航线交互，[saves/](saves/) 保存运行时存档。目录职责见[项目文件指南](docs/project_file_guide.md)。
 
-## 📦 数据库初始化与数据科学支持
-
-- 设计详情参考 [docs/database_schema.md](./docs/database_schema.md)。
-- 首次运行或需要重建数据库时执行：
-
-  ```bash
-  python scripts/init_database.py --reset
-  ```
-
-  Running the script seeds the remote MySQL database (shipgame@120.79.176.151) with baseline ports, goods, companies, research topics, and starter market data.
-
-- 需要导出指定数据表供深度学习使用时，可在代码中创建 `DatabaseManager` 实例并调用 `export_table`，例如：
-
-  ```python
-  from src.database import DatabaseManager
-
-  db = DatabaseManager()
-  db.export_table("market_state", format="csv")  # 或 format="parquet"（需 pandas）
-  ```
-
-  导出文件默认与数据库文件同目录，方便直接在 Windows 平台的训练环境中加载。
-
-## 📬 联系方式
-
-- Bug 反馈与功能建议：请通过 [Issues](https://github.com/rikka314/AIE-shipgame/issues) 提交。
+课程成员可以在课内或群内讨论分工，查看[待办清单](TASKLIST.md)，也欢迎通过 [Issues](https://github.com/rikka314/AIE-shipgame/issues) 报告问题或提出建议。
